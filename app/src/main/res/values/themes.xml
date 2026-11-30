@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Notes3" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent_yellow</item>
+        <item name="colorSecondary">@color/accent_yellow</item>
+        <item name="colorControlActivated">@color/accent_yellow</item>
+        <item name="colorOnPrimary">#1A1A1A</item>
+        <item name="android:windowBackground">@color/window_bg</item>
+        <item name="android:statusBarColor">@color/window_bg</item>
+        <item name="android:navigationBarColor">@color/window_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="alertDialogTheme">@style/RoundedDialog</item>
+        <item name="android:textColorHighlight">#FFF6DC</item>
+    </style>
+    <style name="RoundedDialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_bg</item>
+        <item name="android:textColorPrimary">@color/text_main</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="textColorAlertDialogListItem">@color/text_main</item>
+        <item name="colorAccent">@color/accent_yellow</item>
+    </style>
+    <style name="AppPopup">
+        <item name="android:popupBackground">@drawable/popup_bg</item>
+        <item name="android:textColorPrimary">@color/text_main</item>
+    </style>
+    <style name="FabCircle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+    <style name="WhitePopup">
+        <item name="android:popupBackground">@color/popup_bg</item>
+        <item name="android:textColor">@color/text_main</item>
+    </style>
+</resources>

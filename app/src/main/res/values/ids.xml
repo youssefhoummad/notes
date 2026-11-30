@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- view tag key binding a block view to its current block object -->
+    <item name="tag_block" type="id" />
+</resources>

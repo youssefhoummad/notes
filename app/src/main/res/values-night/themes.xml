@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Notes3" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent_yellow</item>
+        <item name="colorSecondary">@color/accent_yellow</item>
+        <item name="colorControlActivated">@color/accent_yellow</item>
+        <item name="colorOnPrimary">#1A1A1A</item>
+        <item name="android:windowBackground">@color/window_bg</item>
+        <item name="android:statusBarColor">@color/window_bg</item>
+        <item name="android:navigationBarColor">@color/window_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:textColorHighlight">#7E7A6E</item>
+    </style>
+    <style name="WhitePopup">
+        <item name="android:popupBackground">@color/popup_bg</item>
+        <item name="android:textColor">@color/text_main</item>
+    </style>
+</resources>

@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/window_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- one row: tab title on the right (RTL start), settings + categories
+             buttons on the left -->
+        <LinearLayout
+            android:id="@+id/titleRow"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="18dp"
+            android:paddingEnd="10dp">
+
+            <TextView
+                android:id="@+id/screenTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/tab_notes"
+                android:textColor="@color/text_main"
+                android:textSize="26sp"
+                android:textAlignment="viewStart" />
+
+            <ImageButton
+                android:id="@+id/btnSearch"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_search"
+                app:tint="@color/icon_main"
+                android:contentDescription="@string/search" />
+
+            <ImageButton
+                android:id="@+id/btnFolders"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_folder"
+                app:tint="@color/icon_main"
+                android:contentDescription="@string/categories_title" />
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_settings"
+                app:tint="@color/icon_main"
+                android:contentDescription="@string/settings_title" />
+        </LinearLayout>
+
+        <!-- search bar: replaces the title row while searching -->
+        <LinearLayout
+            android:id="@+id/searchRow"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="18dp"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/btnSearchBack"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_back"
+                app:tint="@color/icon_main"
+                android:contentDescription="@string/back" />
+
+            <EditText
+                android:id="@+id/searchInput"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:background="@null"
+                android:hint="@string/search_hint"
+                android:textColorHint="@color/text_faint"
+                android:textColor="@color/text_main"
+                android:textSize="17sp"
+                android:singleLine="true"
+                android:imeOptions="actionSearch"
+                android:inputType="text" />
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:id="@+id/chipsScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="6dp">
+
+            <!-- layout_gravity=start keeps a short row pinned to the right edge in RTL -->
+            <LinearLayout
+                android:id="@+id/chipsRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_gravity="start"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp" />
+        </HorizontalScrollView>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recycler"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="112dp"
+                android:clipToPadding="false" />
+
+            <TextView
+                android:id="@+id/emptyView"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:text="@string/empty_notes"
+                android:textColor="@color/text_faint"
+                android:textSize="15sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/selectionBar"
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bottom_bar_bg"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone">
+
+            <ImageButton
+                android:id="@+id/btnSelClose"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_close"
+                app:tint="@color/icon_main"
+                android:contentDescription="@string/cancel" />
+
+            <TextView
+                android:id="@+id/selCount"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/text_main"
+                android:textSize="15sp" />
+
+            <ImageButton
+                android:id="@+id/btnSelMove"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_move"
+                app:tint="@color/icon_main"
+                android:contentDescription="@string/move_to_category" />
+
+            <ImageButton
+                android:id="@+id/btnSelShare"
+                android:layout_marginStart="14dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_share"
+                app:tint="@color/icon_main"
+                android:contentDescription="@string/share" />
+
+            <ImageButton
+                android:id="@+id/btnSelDelete"
+                android:layout_marginStart="14dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_delete"
+                app:tint="@color/icon_main"
+                android:contentDescription="@string/delete" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- floating bottom row OVER the list: the + button on the right (RTL start)
+         next to the rounded tabs bar, no backing band -->
+    <LinearLayout
+        android:id="@+id/bottomRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="22dp">
+
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:id="@+id/fab"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="14dp"
+                android:src="@drawable/ic_add"
+                app:backgroundTint="@color/accent_yellow"
+                app:tint="#FFFFFF"
+                app:borderWidth="0dp"
+                app:elevation="6dp"
+                app:fabCustomSize="64dp"
+                app:maxImageSize="30dp"
+                app:shapeAppearanceOverlay="@style/FabCircle"
+                android:contentDescription="@string/add" />
+
+            <LinearLayout
+                android:id="@+id/tabsBar"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:elevation="6dp"
+                android:background="@drawable/bottom_bar_floating_bg">
+
+                <LinearLayout
+                    android:id="@+id/tabTasks"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:background="@drawable/tab_ripple_bg">
+
+                    <ImageView
+                        android:id="@+id/tabTasksIcon"
+                        android:layout_width="56dp"
+                        android:layout_height="37dp"
+                        android:padding="1dp"
+                        android:src="@drawable/ic_tasks_tab" />
+
+                    <TextView
+                        android:id="@+id/tabTasksLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/tab_tasks"
+                        android:textSize="13sp"
+                        android:textColor="@color/text_secondary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tabNotes"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:background="@drawable/tab_ripple_bg">
+
+                    <ImageView
+                        android:id="@+id/tabNotesIcon"
+                        android:layout_width="56dp"
+                        android:layout_height="37dp"
+                        android:padding="1dp"
+                        android:src="@drawable/ic_notes_tab" />
+
+                    <TextView
+                        android:id="@+id/tabNotesLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/tab_notes"
+                        android:textSize="13sp"
+                        android:textColor="@color/text_secondary" />
+                </LinearLayout>
+            </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

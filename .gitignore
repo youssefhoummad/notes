@@ -1,0 +1,22 @@
+# signing - NEVER commit keys or passwords
+*.keystore
+*.jks
+*.p12
+*.key
+key.properties
+local.properties
+
+# build outputs
+build/
+*/build/
+.gradle/
+*.apk
+*.aab
+*.ap_
+output-metadata.json
+
+# IDE
+.idea/
+*.iml
+.cxx/
+captures/

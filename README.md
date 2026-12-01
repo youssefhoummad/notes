@@ -1,4 +1,25 @@
+<div align="center">
+
+<img src="docs/store/icon-512.png" width="128" alt="ملاحظات">
+
 # ملاحظات (Notes)
+
+**ملاحظات ومهام بسيطة، بلا إنترنت وبلا تتبع.**
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/store/screenshots/03-notes-grid.jpg" width="240" alt="الملاحظات"></td>
+    <td align="center"><img src="docs/store/screenshots/01-tasks.jpg" width="240" alt="المهام"></td>
+    <td align="center"><img src="docs/store/screenshots/02-settings.jpg" width="240" alt="الإعدادات"></td>
+  </tr>
+  <tr>
+    <td align="center">الملاحظات</td>
+    <td align="center">المهام</td>
+    <td align="center">الإعدادات</td>
+  </tr>
+</table>
+
+</div>
 
 تطبيق ملاحظات مستقل، بلا إنترنت وبلا تتبع: ملاحظات ومهام مع تصنيفات، ثيمات، خطوط، مشاركة نصوص من التطبيقات الأخرى، وسلة محذوفات تستعيد العناصر خلال 30 يومًا.
 
@@ -14,6 +35,6 @@
    (كلا الملفين مستثنيان من Git)
 4. نفّذ: gradle assembleRelease
 
-الحزمة: com.temzit.notes — الإصدار 1.65 (versionCode 68)، targetSdk 34.
+الحزمة: com.temzit.notes — الإصدار 1.66 (versionCode 69)، targetSdk 34.
 الصلاحيات: RECORD_AUDIO فقط (للتسجيل الصوتي). لا توجد صلاحية INTERNET.
 الأنواع: ملاحظة (نص، صور، صوت، رسم، قوائم داخلية) / مهمة (عنوان + عناصر فقط).

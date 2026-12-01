@@ -19,13 +19,13 @@ object Markdown {
         return try {
             val root = DocumentFile.fromTreeUri(ctx, treeUri) ?: return false
             val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
-            val outDir = root.createDirectory("ملاحظات3-$stamp") ?: return false
+            val outDir = root.createDirectory(ctx.getString(R.string.export_dir_prefix) + stamp) ?: return false
             val mediaDir = outDir.createDirectory("media")
             for (n in notes) {
-                val base = sanitize(n.title.ifBlank { "ملاحظة" }) + "-" + n.id
+                val base = sanitize(n.title.ifBlank { ctx.getString(R.string.untitled_note) }) + "-" + n.id
                 val f = outDir.createFile("text/markdown", "$base.md") ?: continue
                 ctx.contentResolver.openOutputStream(f.uri, "wt")?.use { os ->
-                    os.write(toMarkdown(n).toByteArray(Charsets.UTF_8))
+                    os.write(toMarkdown(n, ctx.getString(R.string.audio_clip)).toByteArray(Charsets.UTF_8))
                 }
                 // copy referenced media
                 n.blocks.forEach { b ->
@@ -109,7 +109,7 @@ object Markdown {
         return sb.toString()
     }
 
-    fun toMarkdown(n: Note): String {
+    fun toMarkdown(n: Note, audioLabel: String = "تسجيل صوتي"): String {
         val sb = StringBuilder()
         if (n.title.isNotBlank()) sb.append("# ").append(n.title.trim()).append("\n\n")
         for (b in n.blocks) {
@@ -125,7 +125,7 @@ object Markdown {
                     sb.append(t).append("\n\n")
                 }
                 is Block.Image -> sb.append("![](media/").append(b.path).append(")\n\n")
-                is Block.Audio -> sb.append("[تسجيل صوتي](media/").append(b.path).append(")\n\n")
+                is Block.Audio -> sb.append("[").append(audioLabel).append("](media/").append(b.path).append(")\n\n")
                 is Block.Checklist -> {
                     b.items.forEachIndexed { i, it ->
                         when (b.kind) {
@@ -143,7 +143,7 @@ object Markdown {
     }
 
     private fun sanitize(s: String): String =
-        s.trim().replace(Regex("[\\\\/:*?\"<>|]"), "-").take(60).ifBlank { "ملاحظة" }
+        s.trim().replace(Regex("[\\\\/:*?\"<>|]"), "-").take(60).ifBlank { "note" }
 
     // ---------- import ----------
 
@@ -156,7 +156,7 @@ object Markdown {
             try {
                 val text = ctx.contentResolver.openInputStream(f.uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: continue
                 val parent = f.parentFile
-                val note = parse(ctx, text, parent, f.name ?: "ملاحظة")
+                val note = parse(ctx, text, parent, f.name ?: ctx.getString(R.string.untitled_note))
                 if (!note.isEmpty()) {
                     db.insertNote(note)
                     count++

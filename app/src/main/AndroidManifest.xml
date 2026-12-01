@@ -14,7 +14,7 @@
         android:allowBackup="true"
         tools:targetApi="33">
 
-        <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
+        <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard" android:exported="true">
             <!-- share sheet / text-selection "send to Notes": plain text only -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -102,12 +102,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity android:name=".EditorActivity" android:exported="false"
-            android:windowSoftInputMode="adjustResize" android:screenOrientation="portrait" />
-        <activity android:name=".DrawingActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".CategoriesActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".BinActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".EditorActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".WelcomeActivity" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard" />
+        <activity android:name=".DrawingActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard" android:exported="false" />
+        <activity android:name=".SettingsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard" android:exported="false" />
+        <activity android:name=".CategoriesActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard" android:exported="false" />
+        <activity android:name=".BinActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

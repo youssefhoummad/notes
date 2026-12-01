@@ -23,7 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : BaseActivity() {
 
     private var modeTasks = false
     private var searching = false
@@ -45,8 +45,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var selCount: TextView
     private lateinit var fab: FloatingActionButton
 
+    private lateinit var taskGrid: StaggeredGridLayoutManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // first normal launch: show the welcome once (never over a share/selection intake)
+        if (savedInstanceState == null && !WelcomeActivity.seen(this) &&
+            intent?.action != Intent.ACTION_SEND && intent?.action != "android.intent.action.PROCESS_TEXT") {
+            startActivity(Intent(this, WelcomeActivity::class.java))
+        }
         setContentView(R.layout.activity_main)
 
         // recreation (process death, theme flip) must not reset the screen:
@@ -74,7 +81,9 @@ class MainActivity : AppCompatActivity() {
         selCount = findViewById(R.id.selCount)
         fab = findViewById(R.id.fab)
 
-        staggered = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
+        staggered = StaggeredGridLayoutManager(currentColumns(), StaggeredGridLayoutManager.VERTICAL)
+        taskGrid = StaggeredGridLayoutManager(Responsive.taskColumns(resources.configuration.screenWidthDp), StaggeredGridLayoutManager.VERTICAL)
+        applyBottomWidth()
         linear = LinearLayoutManager(this)
 
         notesAdapter = NotesAdapter(
@@ -301,9 +310,25 @@ class MainActivity : AppCompatActivity() {
             R.drawable.ic_tasks_tab, R.drawable.ic_tasks_tab_filled)
         styleTab(findViewById(R.id.tabNotesIcon), findViewById(R.id.tabNotesLabel), !tasks,
             R.drawable.ic_notes_tab, R.drawable.ic_notes_tab_filled)
-        recycler.layoutManager = if (tasks) linear else staggered
+        recycler.layoutManager = if (tasks) (if (Responsive.isTablet(this)) taskGrid else linear) else staggered
         recycler.adapter = if (tasks) tasksAdapter else notesAdapter
         reload()
+    }
+
+    internal fun currentColumns(): Int = Responsive.noteColumns(resources.configuration.screenWidthDp)
+
+    override fun onSizeChanged() {
+        staggered.spanCount = currentColumns()
+        taskGrid.spanCount = Responsive.taskColumns(resources.configuration.screenWidthDp)
+        applyBottomWidth()
+        recycler.requestLayout()
+    }
+
+    /** Wide screens: keep the floating bottom row a phone-sized column, centred. */
+    private fun applyBottomWidth() {
+        val pad = Responsive.sidePadding(this, 560)
+        val base = (16 * resources.displayMetrics.density).toInt()
+        bottomRow.setPaddingRelative(base + pad, bottomRow.paddingTop, base + pad, bottomRow.paddingBottom)
     }
 
     private fun styleTab(icon: ImageView, label: TextView, selected: Boolean, outline: Int, filled: Int) {

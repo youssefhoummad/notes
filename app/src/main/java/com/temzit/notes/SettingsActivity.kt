@@ -22,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : BaseActivity() {
 
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
 
@@ -41,9 +41,19 @@ class SettingsActivity : AppCompatActivity() {
         if (uri != null) runImport(uri)
     }
 
+    override val contentMaxDp = 640
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+
+        findViewById<TextView>(R.id.langArabic).setOnClickListener { setLanguage(Lang.AR) }
+        findViewById<TextView>(R.id.langEnglish).setOnClickListener { setLanguage(Lang.EN) }
+        findViewById<TextView>(R.id.langSystem).setOnClickListener { setLanguage(Lang.SYSTEM) }
+        refreshLangChips()
+        findViewById<TextView>(R.id.rowWelcome).setOnClickListener {
+            startActivity(Intent(this, WelcomeActivity::class.java))
+        }
 
         findViewById<ImageButton>(R.id.btnBackSettings).setOnClickListener { finish() }
         findViewById<TextView>(R.id.themeSystem).setOnClickListener { setThemeMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) }
@@ -70,6 +80,21 @@ class SettingsActivity : AppCompatActivity() {
                 .show()
             Accent.tintDialog(d)
         }
+    }
+
+    private fun refreshLangChips() {
+        val cur = Lang.pref(this)
+        mapOf(R.id.langArabic to Lang.AR, R.id.langEnglish to Lang.EN, R.id.langSystem to Lang.SYSTEM)
+            .forEach { (id, v) -> Accent.styleChip(findViewById(id), v == cur) }
+    }
+
+    /** Save the choice and restart on the main screen so every screen picks up the new language. */
+    private fun setLanguage(lang: String) {
+        if (lang == Lang.pref(this)) return
+        Lang.set(this, lang)
+        startActivity(Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        finish()
     }
 
     private fun setThemeMode(mode: Int) {

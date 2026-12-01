@@ -2,18 +2,9 @@
     android:width="38dp" android:height="38dp"
     android:viewportWidth="24" android:viewportHeight="24"
     android:autoMirrored="false">
+    <!-- solid rounded square with the check cut out of it -->
     <path
-        android:strokeColor="#FFC3C8CF"
-        android:strokeWidth="0.82"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000"
-        android:pathData="M9.4,5.6 L14.6,5.6 A3.8,3.8 0 0 1 18.4,9.4 L18.4,14.6 A3.8,3.8 0 0 1 14.6,18.4 L9.4,18.4 A3.8,3.8 0 0 1 5.6,14.6 L5.6,9.4 A3.8,3.8 0 0 1 9.4,5.6 z" />
-    <path
-        android:strokeColor="#FFFFB300"
-        android:strokeWidth="1.2"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000"
-        android:pathData="M8.7,12.4 L11.2,15.1 L15.5,9.2" />
+        android:fillColor="#FFFFB300"
+        android:fillType="evenOdd"
+        android:pathData="M9.4,5.6 L14.6,5.6 A3.8,3.8 0 0 1 18.4,9.4 L18.4,14.6 A3.8,3.8 0 0 1 14.6,18.4 L9.4,18.4 A3.8,3.8 0 0 1 5.6,14.6 L5.6,9.4 A3.8,3.8 0 0 1 9.4,5.6 z M8.11,12.94 L11.27,16.36 L16.15,9.67 L14.85,8.73 L11.13,13.84 L9.29,11.86 z" />
 </vector>

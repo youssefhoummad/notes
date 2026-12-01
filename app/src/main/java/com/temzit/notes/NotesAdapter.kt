@@ -89,7 +89,7 @@ class NotesAdapter(
             }
         }
         h.preview.text = sp
-        h.date.text = Fmt.card(n.updated)
+        h.date.text = Fmt.card(h.itemView.context, n.updated)
 
         // selection state = a thin yellow outline around the card
         val card = h.itemView as MaterialCardView

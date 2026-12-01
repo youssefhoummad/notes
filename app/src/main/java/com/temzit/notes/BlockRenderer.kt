@@ -298,7 +298,7 @@ class BlockRenderer(private val act: EditorActivity) {
     }
 
     /** First strong character decides; no strong character (empty line) = RTL,
-     *  the app's default direction. */
+     *  the UI language's own direction. */
     private fun dirOf(s: String): Int {
         for (c in s) {
             when (Character.getDirectionality(c)) {
@@ -308,7 +308,7 @@ class BlockRenderer(private val act: EditorActivity) {
                 else -> {}
             }
         }
-        return View.LAYOUT_DIRECTION_RTL
+        return if (Lang.isRtl(act)) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
     }
 
     private fun styleCheckText(et: EditText, done: Boolean) {

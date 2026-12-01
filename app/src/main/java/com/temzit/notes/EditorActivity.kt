@@ -47,7 +47,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class EditorActivity : AppCompatActivity() {
+class EditorActivity : BaseActivity() {
+    override val contentMaxDp = 720
+
 
     internal lateinit var note: Note
     internal lateinit var blocksContainer: LinearLayout
@@ -1101,7 +1103,7 @@ class EditorActivity : AppCompatActivity() {
     internal fun updateMeta() {
         if (!::note.isInitialized) return
         metaChars.text = "${note.charCount()} ${getString(R.string.chars_unit)}"
-        metaDate.text = Fmt.editor(note.created)
+        metaDate.text = Fmt.editor(this, note.created)
     }
 
     /** The whole note as plain text: title, paragraphs, checklist items. */

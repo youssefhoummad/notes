@@ -8,7 +8,7 @@ import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
 import java.io.FileOutputStream
 
-class DrawingActivity : AppCompatActivity() {
+class DrawingActivity : BaseActivity() {
 
     private lateinit var view: DrawingView
 

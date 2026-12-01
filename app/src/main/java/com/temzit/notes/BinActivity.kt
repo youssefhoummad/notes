@@ -18,7 +18,9 @@ import kotlinx.coroutines.withContext
 /** The recycle bin: deleted notes and tasks wait here BIN_DAYS days, can be
  *  restored or removed for good, and are purged automatically when they age
  *  out (purge runs here and on every app start). */
-class BinActivity : AppCompatActivity() {
+class BinActivity : BaseActivity() {
+    override val contentMaxDp = 640
+
 
     private lateinit var adapter: BinAdapter
 

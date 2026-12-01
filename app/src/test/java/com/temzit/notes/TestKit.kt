@@ -37,9 +37,13 @@ object TestKit {
         }
         for (i in 1..3) {
             val n = Note(); n.title = if (i == 1) "Groceries" else "قائمة $i"
+            n.type = Note.TYPE_TASK
             n.blocks.add(Block.Checklist(mutableListOf(
                 CheckItem("Milk", true), CheckItem("خبز", i == 2), CheckItem("Eggs", false)), Block.Checklist.KIND_CHECK))
             db.insertNote(n)
         }
+        val done = Note(); done.title = "Done list"; done.type = Note.TYPE_TASK
+        done.blocks.add(Block.Checklist(mutableListOf(CheckItem("Pay rent", true), CheckItem("ارسال التقرير", true)), Block.Checklist.KIND_CHECK))
+        db.insertNote(done)
     }
 }

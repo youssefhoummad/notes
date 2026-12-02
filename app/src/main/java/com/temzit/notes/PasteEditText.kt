@@ -36,25 +36,24 @@ class PasteEditText @JvmOverloads constructor(
     var cross: CrossSelection? = null
 
     init {
+        // Every long-press / double-tap selection becomes the note-wide selection
+        // (own handles that can cross blocks). Refusing the native action mode
+        // also stops the native handles, which are stuck inside this one field.
         setCustomSelectionActionModeCallback(object : android.view.ActionMode.Callback {
             override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean {
-                menu.add(0, EXTEND_ID, 100, R.string.extend_selection)
-                return true
+                val c = cross ?: return true
+                post { if (hasSelection()) c.extendFrom(this@PasteEditText) }
+                return false
             }
-            override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean {
-                // only offered with a real selection and when the editor wired it up
-                menu.findItem(EXTEND_ID)?.isVisible = cross != null && hasSelection()
-                return true
-            }
-            override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem): Boolean {
-                if (item.itemId != EXTEND_ID) return false
-                val c = cross ?: return false
-                mode.finish()
-                c.extendFrom(this@PasteEditText)
-                return true
-            }
+            override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu) = false
+            override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem) = false
             override fun onDestroyActionMode(mode: android.view.ActionMode) {}
         })
+    }
+
+    override fun onSelectionChanged(selStart: Int, selEnd: Int) {
+        super.onSelectionChanged(selStart, selEnd)
+        cross?.onFieldSelection(this)
     }
 
     override fun onTextContextMenuItem(id: Int): Boolean {
@@ -110,5 +109,4 @@ class PasteEditText @JvmOverloads constructor(
         }
     }
 
-    private companion object { const val EXTEND_ID = 0x7e57 }
 }

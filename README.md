@@ -35,6 +35,6 @@
    (كلا الملفين مستثنيان من Git)
 4. نفّذ: gradle assembleRelease
 
-الحزمة: com.temzit.notes — الإصدار 1.67 (versionCode 70)، targetSdk 34.
+الحزمة: com.temzit.notes — الإصدار 1.68 (versionCode 71)، targetSdk 34.
 الصلاحيات: RECORD_AUDIO فقط (للتسجيل الصوتي). لا توجد صلاحية INTERNET.
 الأنواع: ملاحظة (نص، صور، صوت، رسم، قوائم داخلية) / مهمة (عنوان + عناصر فقط).

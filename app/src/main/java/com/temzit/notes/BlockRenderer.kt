@@ -208,6 +208,12 @@ class BlockRenderer(private val act: EditorActivity) {
         val cb = row.findViewById<CheckBox>(R.id.editCheck)
         val marker = row.findViewById<TextView>(R.id.editMarker)
         val et = row.findViewById<EditText>(R.id.editText)
+        // wrap long items onto further lines instead of scrolling sideways; the
+        // soft-keyboard key stays "done" (Enter still adds the next item)
+        et.setRawInputType(android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        et.setHorizontallyScrolling(false)
+        et.maxLines = Int.MAX_VALUE
+        et.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
         // check mark and selection highlight follow the chosen accent
         cb.buttonTintList = Accent.checkboxTint(act)
         et.highlightColor = Accent.highlight(act)

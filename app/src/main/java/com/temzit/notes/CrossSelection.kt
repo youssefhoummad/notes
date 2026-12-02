@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.text.Editable
@@ -26,6 +25,7 @@ import androidx.core.widget.NestedScrollView
  * at the block edge. This keeps a start and an end position over ALL the text
  * fields of the note (paragraphs and list items, in order), paints them with a
  * highlight span, and gives two draggable handles that can move into any field.
+ * Every long-press / double-tap selection is adopted into this (see PasteEditText).
  */
 class CrossSelection(private val act: EditorActivity) {
 
@@ -41,6 +41,7 @@ class CrossSelection(private val act: EditorActivity) {
     private var startHandle: Handle? = null
     private var endHandle: Handle? = null
     private var scrollListener: android.view.ViewTreeObserver.OnScrollChangedListener? = null
+    private var syncing = false
 
     /** Every text field of the note, in reading order. */
     fun fields(): List<EditText> {
@@ -87,6 +88,7 @@ class CrossSelection(private val act: EditorActivity) {
         if (li > hi || (li == hi && loOff > hiOff)) {
             if (start) { hiEt = loEt; hiOff = loOff } else { loEt = hiEt; loOff = hiOff }
         }
+        syncNative()
         paint()
         placeHandles()
     }
@@ -114,13 +116,29 @@ class CrossSelection(private val act: EditorActivity) {
             .setPrimaryClip(ClipData.newPlainText(null, t))
     }
 
+    fun share() {
+        val t = selectedText()
+        if (t.isEmpty()) return
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+            .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, t)
+        try { act.startActivity(android.content.Intent.createChooser(send, null)) } catch (_: Exception) {}
+    }
+
     fun cut() {
         if (!active) return
         copy()
+        val keep = loEt!!; val at = loOff
+        deleteRange()
+        end()
+        keep.requestFocus()
+        keep.setSelection(at.coerceIn(0, keep.text.length))
+        act.scheduleSnapshot()
+    }
+
+    private fun deleteRange() {
         val f = fields()
         val li = f.indexOf(loEt); val hi = f.indexOf(hiEt)
         if (li < 0 || hi < 0) return
-        val keep = loEt!!; val at = loOff
         act.snapshotNow()
         for (i in hi downTo li) {
             val ed = f[i].text
@@ -128,30 +146,73 @@ class CrossSelection(private val act: EditorActivity) {
             val e = if (i == hi) hiOff.coerceIn(0, ed.length) else ed.length
             if (e > s) ed.delete(s, e)
         }
-        end()
-        keep.requestFocus()
-        keep.setSelection(at.coerceIn(0, keep.text.length))
-        act.scheduleSnapshot()
+    }
+
+    /** Replaces the selection with the clipboard (through the field's own paste path). */
+    fun paste() {
+        if (!active) return
+        val keep = loEt ?: return
+        val at = loOff.coerceIn(0, keep.text.length)
+        if (loEt === hiEt) {
+            val e = hiOff.coerceIn(0, keep.text.length)
+            end()
+            keep.requestFocus()
+            keep.setSelection(at, e)
+        } else {
+            deleteRange()
+            end()
+            keep.requestFocus()
+            keep.setSelection(at.coerceIn(0, keep.text.length))
+        }
+        keep.onTextContextMenuItem(android.R.id.paste)
+    }
+
+    /** The user moved the caret / selection of the mirrored field: the note-wide selection is over. */
+    fun onFieldSelection(et: EditText) {
+        if (!active || syncing || et !== loEt || loEt !== hiEt) return
+        if (et.selectionStart == loOff && et.selectionEnd == hiOff) return
+        et.post { if (active && (et.selectionStart != loOff || et.selectionEnd != hiOff)) end() }
+    }
+
+    /** One field: mirror the range as that field's own selection (so the bold /
+     *  italic toolbar keeps working on it). Several fields: no focused field, no keyboard. */
+    private fun syncNative() {
+        syncing = true
+        try {
+            val f = fields()
+            val single = loEt === hiEt && loEt != null
+            f.forEach { et ->
+                if (single && et === loEt) {
+                    val len = et.text.length
+                    val s = loOff.coerceIn(0, len); val e = hiOff.coerceIn(0, len)
+                    if (et.selectionStart != s || et.selectionEnd != e) android.text.Selection.setSelection(et.text, s, e)
+                } else if (et.hasSelection()) android.text.Selection.setSelection(et.text, et.selectionEnd)
+            }
+            if (!single) {
+                act.currentFocus?.let {
+                    it.clearFocus()
+                    (act.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                        .hideSoftInputFromWindow(it.windowToken, 0)
+                }
+            }
+        } finally { syncing = false }
     }
 
     private fun begin(a: EditText, ao: Int, b: EditText, bo: Int) {
         end()
         loEt = a; loOff = ao; hiEt = b; hiOff = bo
         active = true
-        act.currentFocus?.let {
-            it.clearFocus()
-            (act.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-                .hideSoftInputFromWindow(it.windowToken, 0)
-        }
-        // drop the native single-field selection (and its handles)
-        fields().forEach { if (it.hasSelection()) android.text.Selection.setSelection(it.text, it.selectionEnd) }
+        syncNative()
         paint()
         showHandles()
         mode = act.startSupportActionMode(object : ActionMode.Callback {
             override fun onCreateActionMode(m: ActionMode, menu: Menu): Boolean {
-                menu.add(0, 1, 0, android.R.string.copy).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
-                menu.add(0, 2, 1, android.R.string.cut).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
-                menu.add(0, 3, 2, android.R.string.selectAll).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
+                val flags = MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT
+                menu.add(0, 1, 0, android.R.string.copy).setShowAsAction(flags)
+                menu.add(0, 2, 1, android.R.string.cut).setShowAsAction(flags)
+                menu.add(0, 4, 2, android.R.string.paste).setShowAsAction(flags)
+                menu.add(0, 3, 3, android.R.string.selectAll).setShowAsAction(flags)
+                menu.add(0, 5, 4, R.string.share_selection).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
                 return true
             }
             override fun onPrepareActionMode(m: ActionMode, menu: Menu) = false
@@ -160,6 +221,8 @@ class CrossSelection(private val act: EditorActivity) {
                     1 -> { copy(); end() }
                     2 -> cut()
                     3 -> selectAll()
+                    4 -> paste()
+                    5 -> { share(); end() }
                 }
                 return true
             }
@@ -207,23 +270,20 @@ class CrossSelection(private val act: EditorActivity) {
 
     private inner class Handle(val isStart: Boolean) : View(act) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Accent.current(act) }
-        private var downRaw = 0f
-        private val edge = Runnable { }
-        private var scrolling = false
         override fun onDraw(c: Canvas) {
             val r = width / 2f
-            c.drawRect(r - 1.5f * resources.displayMetrics.density, 0f, r + 1.5f * resources.displayMetrics.density, r, paint)
+            val d = resources.displayMetrics.density
+            c.drawRect(r - 1.5f * d, 0f, r + 1.5f * d, r, paint)
             c.drawCircle(r, width * 0.75f, r * 0.75f, paint)
         }
         override fun onTouchEvent(ev: MotionEvent): Boolean {
             when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { parent.requestDisallowInterceptTouchEvent(true); scrolling = true; return true }
+                MotionEvent.ACTION_DOWN -> { parent.requestDisallowInterceptTouchEvent(true); return true }
                 MotionEvent.ACTION_MOVE -> {
                     dragTo(isStart, ev.rawX, ev.rawY - width * 0.9f)
                     autoScroll(ev.rawY)
                     return true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { scrolling = false; return true }
             }
             return true
         }
@@ -233,10 +293,9 @@ class CrossSelection(private val act: EditorActivity) {
         val size = dp(28f)
         startHandle = Handle(true).also { decor().addView(it, FrameLayout.LayoutParams(size, size)) }
         endHandle = Handle(false).also { decor().addView(it, FrameLayout.LayoutParams(size, size)) }
-        val sv = scroller()
         val l = android.view.ViewTreeObserver.OnScrollChangedListener { placeHandles() }
         scrollListener = l
-        sv?.viewTreeObserver?.addOnScrollChangedListener(l)
+        scroller()?.viewTreeObserver?.addOnScrollChangedListener(l)
         placeHandles()
         decor().post { placeHandles() }
     }

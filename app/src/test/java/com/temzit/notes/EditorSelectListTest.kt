@@ -174,4 +174,115 @@ class EditorSelectListTest {
         act.rebuildBlocks()
         assertFalse(act.cross.active)
     }
+
+    private fun fakeMode() = object : android.view.ActionMode() {
+        override fun setTitle(t: CharSequence?) {}
+        override fun setTitle(r: Int) {}
+        override fun setSubtitle(t: CharSequence?) {}
+        override fun setSubtitle(r: Int) {}
+        override fun setCustomView(v: View?) {}
+        override fun invalidate() {}
+        override fun finish() {}
+        override fun getMenu(): android.view.Menu? = null
+        override fun getTitle(): CharSequence? = null
+        override fun getSubtitle(): CharSequence? = null
+        override fun getCustomView(): View? = null
+        override fun getMenuInflater(): android.view.MenuInflater? = null
+    }
+
+    /** What a long-press does: Android starts the native selection action mode. */
+    private fun longPressSelect(et: EditText, s: Int, e: Int): Boolean {
+        et.requestFocus(); et.setSelection(s, e)
+        val shown = et.customSelectionActionModeCallback.onCreateActionMode(fakeMode(), org.robolectric.fakes.RoboMenu(act))
+        settle()
+        return shown
+    }
+
+    private fun layoutWindow(): android.widget.FrameLayout {
+        val dv = act.window.decorView as android.widget.FrameLayout
+        dv.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY))
+        dv.layout(0, 0, 1080, 1920)
+        return dv
+    }
+
+    @Test fun longPressSelectionBecomesCrossBlockAndRefusesNativeHandles() {
+        load(Block.Text("Title"), Block.Text("paragraph here"), Block.Checklist(mutableListOf(CheckItem("item", false)), Block.Checklist.KIND_BULLET))
+        val p = child(1) as EditText
+        assertFalse("native action mode (and its handles) must not start", longPressSelect(p, 0, 9))
+        assertTrue(act.cross.active)
+        assertEquals("paragraph", act.cross.selectedText())
+        assertEquals(0, p.selectionStart); assertEquals(9, p.selectionEnd)   // style toolbar still sees it
+        act.cross.moveEnd(true, 0, 2)
+        act.cross.moveEnd(false, 2, 2)
+        assertEquals("tle\nparagraph here\nit", act.cross.selectedText())
+    }
+
+    @Test fun movingCaretEndsSingleFieldSelection() {
+        three()
+        val a = child(0) as EditText
+        longPressSelect(a, 0, 5)
+        assertTrue(act.cross.active)
+        a.setSelection(2)
+        settle()
+        assertFalse(act.cross.active)
+    }
+
+    @Test fun pasteReplacesSelectionAcrossBlocks() {
+        three()
+        val cm = act.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(null, "X"))
+        act.cross.selectAll()
+        act.cross.moveEnd(true, 0, 6); act.cross.moveEnd(false, 2, 1)
+        act.cross.paste()
+        settle()
+        assertFalse(act.cross.active)
+        assertTrue(shape(), shape().startsWith("T(alpha "))
+        assertFalse(shape(), shape().contains("beta"))
+    }
+
+    @Test fun fingerPositionMapsToTheRightBlock() {
+        three()
+        layoutWindow()
+        val et = act.cross.fields()[2]
+        val loc = IntArray(2); et.getLocationOnScreen(loc)
+        assertTrue(et.height > 0 && et.layout != null)
+        assertEquals(2, act.cross.locate(loc[0] + 5f, loc[1] + et.height / 2f)!!.first)
+    }
+
+    @Test fun realTouchEventsOnTheHandlesCrossBlocks() {
+        load(Block.Text("Title"), Block.Text("paragraph here"), Block.Checklist(mutableListOf(CheckItem("item", false)), Block.Checklist.KIND_BULLET))
+        val dv = layoutWindow()
+        longPressSelect(child(1) as EditText, 0, 9)
+        layoutWindow()
+        val handles = (0 until dv.childCount).map { dv.getChildAt(it) }.filter { it.javaClass.simpleName == "Handle" }
+        assertEquals(2, handles.size)
+        val (startH, endH) = handles
+        val fields = act.cross.fields()
+        fun center(et: EditText): FloatArray { val l = IntArray(2); et.getLocationOnScreen(l); return floatArrayOf(l[0] + 20f, l[1] + et.height / 2f) }
+        fun drag(h: View, to: FloatArray) {
+            val t = android.os.SystemClock.uptimeMillis()
+            val y = to[1] + h.width * 0.9f
+            h.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, to[0], y, 0))
+            h.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 20, android.view.MotionEvent.ACTION_MOVE, to[0], y, 0))
+            h.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 40, android.view.MotionEvent.ACTION_UP, to[0], y, 0))
+        }
+        drag(endH, center(fields[2]))
+        assertEquals("paragraph here\nitem", act.cross.selectedText())
+        drag(startH, center(fields[0]))
+        assertEquals("Title\nparagraph here\nitem", act.cross.selectedText())
+    }
+
+    @Test fun longListItemWrapsInsteadOfScrollingSideways() {
+        load(Block.Checklist(mutableListOf(CheckItem("word ".repeat(60), false)), Block.Checklist.KIND_BULLET))
+        val et = child(0).findViewById<LinearLayout>(R.id.checkItems).getChildAt(0).findViewById<EditText>(R.id.editText)
+        assertEquals(Int.MAX_VALUE, et.maxLines)
+        assertFalse(et.isHorizontallyScrollingForTest())
+        val dv = act.window.decorView
+        dv.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY))
+        dv.layout(0, 0, 400, 1920)
+        assertTrue("lines=" + et.lineCount, et.lineCount > 1)
+    }
+
+    private fun EditText.isHorizontallyScrollingForTest(): Boolean =
+        android.widget.TextView::class.java.getMethod("getHorizontallyScrolling").invoke(this) as Boolean
 }

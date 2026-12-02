@@ -208,7 +208,7 @@ class EditorSelectListTest {
     @Test fun longPressSelectionBecomesCrossBlockAndRefusesNativeHandles() {
         load(Block.Text("Title"), Block.Text("paragraph here"), Block.Checklist(mutableListOf(CheckItem("item", false)), Block.Checklist.KIND_BULLET))
         val p = child(1) as EditText
-        assertFalse("native action mode (and its handles) must not start", longPressSelect(p, 0, 9))
+        assertTrue("the native mode must start (refusing it drops the selection on a real phone)", longPressSelect(p, 0, 9))
         assertTrue(act.cross.active)
         assertEquals("paragraph", act.cross.selectedText())
         assertEquals(0, p.selectionStart); assertEquals(9, p.selectionEnd)   // style toolbar still sees it
@@ -288,4 +288,21 @@ class EditorSelectListTest {
 
     private fun EditText.isHorizontallyScrollingForTest(): Boolean =
         android.widget.TextView::class.java.getMethod("getHorizontallyScrolling").invoke(this) as Boolean
+
+    @Test fun realLongClickSelectsAndShowsCrossBlockHandles() {
+        load(Block.Text("Title"), Block.Text("paragraph here"), Block.Checklist(mutableListOf(CheckItem("item", false)), Block.Checklist.KIND_BULLET))
+        layoutWindow()
+        val p = child(1) as EditText
+        p.requestFocus()
+        val l = IntArray(2); p.getLocationOnScreen(l)
+        val t = android.os.SystemClock.uptimeMillis()
+        p.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, 5f, p.height / 2f, 0))
+        p.performLongClick(5f, p.height / 2f)
+        p.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 600, android.view.MotionEvent.ACTION_UP, 5f, p.height / 2f, 0))
+        settle()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500))
+        println("longclick: active=" + act.cross.active + " sel=" + act.cross.selectedText() + " native=" + p.selectionStart + ".." + p.selectionEnd)
+        assertTrue("long click must select", act.cross.active)
+        assertTrue(act.cross.selectedText().isNotEmpty())
+    }
 }

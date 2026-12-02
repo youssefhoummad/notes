@@ -42,13 +42,42 @@ class PasteEditText @JvmOverloads constructor(
         setCustomSelectionActionModeCallback(object : android.view.ActionMode.Callback {
             override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean {
                 val c = cross ?: return true
-                post { if (hasSelection()) c.extendFrom(this@PasteEditText) }
-                return false
+                // Refusing the mode here (return false) makes Android drop the whole
+                // selection, so a long press did nothing. Let it start, then swap it
+                // for the note-wide selection on the next frame.
+                adoptSelection(mode)
+                return true
             }
             override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu) = false
             override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem) = false
             override fun onDestroyActionMode(mode: android.view.ActionMode) {}
         })
+    }
+
+    /** A long press that selected a word: adopt it even when the system never
+     *  starts its selection action mode. */
+    override fun performLongClick(x: Float, y: Float): Boolean {
+        val r = super.performLongClick(x, y)
+        adoptSelection(null)
+        return r
+    }
+
+    override fun performLongClick(): Boolean {
+        val r = super.performLongClick()
+        adoptSelection(null)
+        return r
+    }
+
+    private fun adoptSelection(mode: android.view.ActionMode?) {
+        val c = cross ?: return
+        val s = minOf(selectionStart, selectionEnd)
+        val e = maxOf(selectionStart, selectionEnd)
+        if (e <= s) return
+        post {
+            if (c.active && c.coversOnly(this, s, e)) return@post
+            try { mode?.finish() } catch (_: Exception) {}
+            c.extendFrom(this, s, e)
+        }
     }
 
     override fun onSelectionChanged(selStart: Int, selEnd: Int) {

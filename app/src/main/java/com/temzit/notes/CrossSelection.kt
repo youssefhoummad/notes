@@ -68,11 +68,15 @@ class CrossSelection(private val act: EditorActivity) {
     }
 
     /** Starts from the current selection of [et] so its handles can then leave the block. */
-    fun extendFrom(et: EditText) {
-        val s = minOf(et.selectionStart, et.selectionEnd).coerceAtLeast(0)
-        val e = maxOf(et.selectionStart, et.selectionEnd).coerceAtLeast(0)
+    fun extendFrom(et: EditText, from: Int = minOf(et.selectionStart, et.selectionEnd), to: Int = maxOf(et.selectionStart, et.selectionEnd)) {
+        val len = et.text.length
+        val s = from.coerceIn(0, len)
+        val e = to.coerceIn(0, len)
         begin(et, s, et, e)
     }
+
+    /** True when the selection is exactly [s, e) of [et] (already adopted). */
+    fun coversOnly(et: EditText, s: Int, e: Int) = loEt === et && hiEt === et && loOff == s && hiOff == e
 
     /** Moves one end to [off] of field number [fieldIndex]; the other end stays. */
     fun moveEnd(start: Boolean, fieldIndex: Int, off: Int) {

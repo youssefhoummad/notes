@@ -139,4 +139,5 @@
     <string name="welcome_b3">أضف الصور والرسومات والتسجيلات الصوتية داخل الملاحظة نفسها.</string>
     <string name="welcome_t4">بياناتك لك وحدك</string>
     <string name="welcome_b4">بلا إنترنت ولا حسابات. الملاحظات المحذوفة تبقى 30 يوما في السلة، ويمكنك تصدير كل شيء بصيغة Markdown.</string>
+    <string name="extend_selection">توسيع التحديد</string>
 </resources>

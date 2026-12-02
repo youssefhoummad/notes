@@ -71,6 +71,7 @@ class BlockRenderer(private val act: EditorActivity) {
                 (e as? PasteEditText)?.let { pet ->
                     pet.onPasteText = { committed -> act.handlePaste(e, b, committed) }
                     pet.onPasteUri = { uri -> act.handlePasteImage(uri) }
+                    pet.cross = act.cross
                     // soft keyboards delete via deleteSurroundingText (no key event)
                     pet.onBackspaceAtStart = { act.backspaceAtTextStart(act.note.blocks.indexOf(b), b) }
                 }
@@ -99,14 +100,30 @@ class BlockRenderer(private val act: EditorActivity) {
                     // position of a just-inserted newline, or -1 (many IMEs deliver
                     // Enter only as a text insertion, with no key event at all)
                     private var nlPos = -1
+                    // position of a just-typed space (for "1. " / "- " list shortcuts)
+                    private var spPos = -1
                     override fun beforeTextChanged(s: CharSequence?, a: Int, x: Int, c: Int) {}
                     override fun onTextChanged(s: CharSequence?, a: Int, x: Int, c: Int) {
                         nlPos = if (c == 1 && s != null && a < s.length && s[a] == '\n') a else -1
+                        spPos = if (x == 0 && c == 1 && s != null && a < s.length && s[a] == ' ') a else -1
                     }
                     override fun afterTextChanged(s: Editable?) {
                         if (act.restoring) return
                         val p = nlPos
                         nlPos = -1
+                        val sp = spPos
+                        spPos = -1
+                        if (sp >= 0 && s != null) {
+                            val kind = ListEditing.listPrefixKind(s, sp)
+                            if (kind != null) {
+                                // drop the typed "1. " / "- " (the delete re-enters this watcher
+                                // and syncs the model), then turn that line into a list
+                                val ls = ListEditing.lineStart(s, sp)
+                                s.delete(ls, sp + 1)
+                                act.convertLineToList(b, ls, kind)
+                                return
+                            }
+                        }
                         b.text = s?.toString() ?: ""
                         if (s != null) syncSpansFromEditable(b, s)
                         if (s != null) LinkSpans.apply(s)
@@ -265,6 +282,7 @@ class BlockRenderer(private val act: EditorActivity) {
                 else -> false
             }
         }
+        (et as? PasteEditText)?.cross = act.cross
         (et as? PasteEditText)?.onBackspaceAtStart = {
             if (idx() >= 0) { act.backspaceOnCheckItem(b, idx()); true } else false
         }

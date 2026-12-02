@@ -9,6 +9,24 @@ object ListEditing {
     const val FOCUS_BLOCK_ITSELF = -2
     const val NO_FOCUS = -1
 
+    fun lineStart(s: CharSequence, pos: Int): Int {
+        var i = pos
+        while (i > 0 && s[i - 1] != '\n') i--
+        return i
+    }
+
+    /** The space just typed at [sp] completes a list shortcut at the start of its
+     *  line: "1." / "12." (numbered) or "-" / "*" / "•" (bullet). Returns the
+     *  list kind, or null when it is an ordinary space. */
+    fun listPrefixKind(s: CharSequence, sp: Int): Int? {
+        val ls = lineStart(s, sp)
+        val pre = s.subSequence(ls, sp).toString()
+        if (pre == "-" || pre == "*" || pre == "\u2022") return Block.Checklist.KIND_BULLET
+        if (pre.length in 2..4 && pre.endsWith(".") &&
+            pre.dropLast(1).all { it in '0'..'9' || it in '\u0660'..'\u0669' }) return Block.Checklist.KIND_NUMBER
+        return null
+    }
+
     data class Outcome(
         val focusBlock: Int,
         val focusItem: Int,

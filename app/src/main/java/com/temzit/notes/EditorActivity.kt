@@ -53,6 +53,8 @@ class EditorActivity : BaseActivity() {
 
     internal lateinit var note: Note
     internal lateinit var blocksContainer: LinearLayout
+    /** selection across blocks (Select All, extend by handles) */
+    internal val cross by lazy { CrossSelection(this) }
     private lateinit var editTitle: EditText
     private lateinit var metaChars: TextView
     private lateinit var metaDate: TextView
@@ -364,7 +366,13 @@ class EditorActivity : BaseActivity() {
         }
     }
 
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN && cross.active) cross.onTouchDown(ev.rawX, ev.rawY)
+        return super.dispatchTouchEvent(ev)
+    }
+
     internal fun rebuildBlocks() {
+        if (cross.active) cross.end()
         ensureTrailingText()
         val box = blocksContainer
         val desired = note.blocks
@@ -857,6 +865,23 @@ class EditorActivity : BaseActivity() {
             et.setSelection(minOf(selS, et.text.length), minOf(selE, et.text.length))
             scheduleSnapshot()
         }
+    }
+
+    /** "1. " / "- " typed at the start of line [lineStart] of [block]: that line
+     *  becomes a one-item list of [kind] (the typed prefix is already removed). */
+    internal fun convertLineToList(block: Block.Text, lineStart: Int, kind: Int) {
+        val bi = note.blocks.indexOf(block)
+        if (bi < 0) return
+        snapshotNow()
+        val pieces = BlockOps.convertToList(block, block.text, lineStart, lineStart, kind)
+        note.blocks.removeAt(bi)
+        note.blocks.addAll(bi, pieces)
+        pendingFocusBlock = bi + pieces.indexOfFirst { it is Block.Checklist }
+        pendingFocusItem = 0
+        pendingSel = 0
+        rebuildBlocks()
+        scheduleSnapshot()
+        updateMeta()
     }
 
     /** Toggle a paragraph-level list type. From a text block: the paragraph under

@@ -32,7 +32,36 @@ class PasteEditText @JvmOverloads constructor(
     /** Return true when the content URI was handled (e.g. imported as image). */
     var onPasteUri: ((uri: android.net.Uri) -> Boolean)? = null
 
+    /** Selection that can span blocks (Select All and the "extend" menu item). */
+    var cross: CrossSelection? = null
+
+    init {
+        setCustomSelectionActionModeCallback(object : android.view.ActionMode.Callback {
+            override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean {
+                menu.add(0, EXTEND_ID, 100, R.string.extend_selection)
+                return true
+            }
+            override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean {
+                // only offered with a real selection and when the editor wired it up
+                menu.findItem(EXTEND_ID)?.isVisible = cross != null && hasSelection()
+                return true
+            }
+            override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem): Boolean {
+                if (item.itemId != EXTEND_ID) return false
+                val c = cross ?: return false
+                mode.finish()
+                c.extendFrom(this@PasteEditText)
+                return true
+            }
+            override fun onDestroyActionMode(mode: android.view.ActionMode) {}
+        })
+    }
+
     override fun onTextContextMenuItem(id: Int): Boolean {
+        if (id == android.R.id.selectAll) {
+            val c = cross
+            if (c != null) { c.selectAll(); return true }
+        }
         if (id == android.R.id.paste || id == android.R.id.pasteAsPlainText) {
             if (onPasteText?.invoke(null) == true) return true
         }
@@ -80,4 +109,6 @@ class PasteEditText @JvmOverloads constructor(
             }
         }
     }
+
+    private companion object { const val EXTEND_ID = 0x7e57 }
 }

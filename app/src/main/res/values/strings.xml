@@ -139,4 +139,5 @@
     <string name="welcome_b3">Add images, drawings and audio recordings right inside the note.</string>
     <string name="welcome_t4">Your data stays yours</string>
     <string name="welcome_b4">No internet, no accounts. Deleted notes wait 30 days in the recycle bin, and you can export everything as Markdown.</string>
+    <string name="extend_selection">Extend selection</string>
 </resources>

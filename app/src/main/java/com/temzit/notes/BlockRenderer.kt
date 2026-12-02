@@ -210,6 +210,7 @@ class BlockRenderer(private val act: EditorActivity) {
         val et = row.findViewById<EditText>(R.id.editText)
         // wrap long items onto further lines instead of scrolling sideways; the
         // soft-keyboard key stays "done" (Enter still adds the next item)
+        et.isSingleLine = false
         et.setRawInputType(android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
         et.setHorizontallyScrolling(false)
         et.maxLines = Int.MAX_VALUE

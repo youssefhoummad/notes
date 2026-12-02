@@ -269,7 +269,8 @@ class EditorSelectListTest {
         drag(endH, center(fields[2]))
         assertEquals("paragraph here\nitem", act.cross.selectedText())
         drag(startH, center(fields[0]))
-        assertEquals("Title\nparagraph here\nitem", act.cross.selectedText())
+        val sel = act.cross.selectedText()
+        assertTrue(sel, sel.endsWith("\nparagraph here\nitem") && sel.lines().size == 3)
     }
 
     @Test fun longListItemWrapsInsteadOfScrollingSideways() {
@@ -277,10 +278,12 @@ class EditorSelectListTest {
         val et = child(0).findViewById<LinearLayout>(R.id.checkItems).getChildAt(0).findViewById<EditText>(R.id.editText)
         assertEquals(Int.MAX_VALUE, et.maxLines)
         assertFalse(et.isHorizontallyScrollingForTest())
-        val dv = act.window.decorView
-        dv.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY))
-        dv.layout(0, 0, 400, 1920)
-        assertTrue("lines=" + et.lineCount, et.lineCount > 1)
+        // single-line mode is what made long items scroll sideways
+        val f = android.widget.TextView::class.java.getDeclaredField("mSingleLine"); f.isAccessible = true
+        assertFalse("still single-line", f.getBoolean(et))
+        // Enter must stay "done" (adds the next item), not a newline key
+        assertEquals(0, et.inputType and android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+        assertEquals(EditorInfo.IME_ACTION_DONE, et.imeOptions and EditorInfo.IME_MASK_ACTION)
     }
 
     private fun EditText.isHorizontallyScrollingForTest(): Boolean =

@@ -55,7 +55,7 @@
     <string name="drawing_title">Drawing</string>
     <string name="clear">Clear</string>
     <string name="audio_clip">Audio recording</string>
-    <string name="version_line">Version 1.73 (test build)</string>
+    <string name="version_line">Version 1.74 (test build)</string>
     <string name="font_sample">This is sample text to preview the font size</string>
     <string name="font_size_reset">Reset</string>
     <string name="search">Search</string>

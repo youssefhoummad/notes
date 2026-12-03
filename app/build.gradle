@@ -11,8 +11,8 @@ android {
         applicationId "com.temzit.notes"
         minSdk 26
         targetSdk 34
-        versionCode 76
-        versionName "1.73-test"
+        versionCode 77
+        versionName "1.74-test"
     }
 
     // Signing secrets are NOT in the repo. To build a signed release, put a

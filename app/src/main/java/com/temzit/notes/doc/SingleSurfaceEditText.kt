@@ -224,6 +224,30 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         }
     }
 
+    /** Force the framework to re-record this span's text block. TextView keeps
+     *  hardware display lists of text blocks and a plain invalidate() does NOT
+     *  re-record them, so a span whose drawing changes (image decoded, audio
+     *  progress, checkbox) must be removed and re-added: a span change is what
+     *  marks that block dirty (TextView.spanChange). */
+    fun redrawSpan(span: Any) {
+        val t = text ?: return
+        val st = t.getSpanStart(span)
+        if (st < 0) return
+        val en = t.getSpanEnd(span)
+        val fl = t.getSpanFlags(span)
+        val was = applying
+        applying = true
+        try { t.removeSpan(span); t.setSpan(span, st, en, fl) } finally { applying = was }
+        invalidate()
+    }
+
+    /** Redraw every image/audio row of [path] (decode finished, playback tick). */
+    fun redrawAttachments(path: String) {
+        val t = text ?: return
+        t.getSpans(0, t.length, ImageAttachSpan::class.java).filter { it.path == path }.forEach { redrawSpan(it) }
+        t.getSpans(0, t.length, AudioAttachSpan::class.java).filter { it.path == path }.forEach { redrawSpan(it) }
+    }
+
     private val inFlight = java.util.Collections.synchronizedSet(HashSet<String>())
     private val failures = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
@@ -237,8 +261,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
             if (bmp != null) DocRender.putBitmap(path, bmp)
             else failures[path] = (failures[path] ?: 0) + 1
             inFlight.remove(path)
-            // layout height comes from the file header, so a redraw is enough
-            withContext(Dispatchers.Main) { invalidate() }
+            withContext(Dispatchers.Main) { redrawAttachments(path) }
         }
     }
 
@@ -253,7 +276,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
             // a clip that cannot be decoded keeps flat bars (empty marker is not stored)
             if (p != null) {
                 DocRender.putPeaks(path, p)
-                withContext(Dispatchers.Main) { invalidate() }
+                withContext(Dispatchers.Main) { redrawAttachments(path) }
             }
         }
     }
@@ -346,7 +369,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
                     else event.x <= layout.getLineLeft(line)
                     if (inMargin) {
                         sp.done = !sp.done
-                        invalidate()
+                        redrawSpan(sp)
                         onToggled?.invoke()
                         return true
                     }

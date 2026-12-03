@@ -416,13 +416,14 @@ class SurfaceEditorActivity : BaseActivity() {
     private val tick = object : Runnable {
         override fun run() {
             if (playingPath == null) return
-            surface.invalidate() // redraws the seconds and the waveform progress
+            playingPath?.let { surface.redrawAttachments(it) } // seconds + waveform progress
             tickHandler.postDelayed(this, 200)
         }
     }
 
     /** Playing clip changed: tell the renderer and drive the seconds counter. */
     private fun markPlaying(path: String?) {
+        val old = playingPath
         playingPath = path
         DocRender.playingPath = path
         DocRender.playbackPositionMs = {
@@ -430,7 +431,8 @@ class SurfaceEditorActivity : BaseActivity() {
         }
         tickHandler.removeCallbacks(tick)
         if (path != null) tickHandler.post(tick)
-        surface.invalidate()
+        old?.let { surface.redrawAttachments(it) }
+        path?.let { surface.redrawAttachments(it) }
     }
 
     // ---------- paste ----------

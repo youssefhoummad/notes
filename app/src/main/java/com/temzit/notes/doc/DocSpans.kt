@@ -57,7 +57,8 @@ class QuoteSpan : LeadingMarginSpan {
         val x0 = if (dir >= 0) x.toFloat() else (x - bw).toFloat()
         var bar = bottom
         if (lineEnd > lineStart && lineEnd <= text.length && text[lineEnd - 1] == '\n') {
-            bar = (bottom - DocRender.blockGapPx).coerceAtLeast(top + 1) // last line: stop before the space after the block
+            // last line: stop at the text, before the line spacing and the space after the block
+            bar = (top + (bottom - top - DocRender.blockGapPx) / DocRender.lineSpacingMult).toInt().coerceAtLeast(top + 1)
         }
         c.drawRoundRect(RectF(x0, top.toFloat(), x0 + bw, bar.toFloat()), bw / 2f, bw / 2f, p)
         p.color = old
@@ -124,9 +125,10 @@ class ListSpan(val kind: Int, var done: Boolean) : LeadingMarginSpan.LeadingMarg
                     c.drawText(digits, x.toFloat(), baseline.toFloat(), p)
                     c.drawText(".", x + dw, baseline.toFloat(), p)
                 } else {
-                    // RTL: the dot sits at the start edge (right), digits to its left, reading "1."
-                    c.drawText(".", x - dotW, baseline.toFloat(), p)
-                    c.drawText(digits, x - dotW - dw, baseline.toFloat(), p)
+                    // RTL: the number sits at the start edge (right) and the dot follows it
+                    // on its left, the way "1." reads in a right-to-left line
+                    c.drawText(digits, x - dw, baseline.toFloat(), p)
+                    c.drawText(".", x - dw - dotW, baseline.toFloat(), p)
                 }
             }
         }

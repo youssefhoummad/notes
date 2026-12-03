@@ -95,7 +95,7 @@ class SurfacePolishTest {
                 android.text.StaticLayout.Builder.obtain("x", 0, 1, android.text.TextPaint(), 100).build())
             assertEquals(listOf("12", "."), xs.map { it.first }.sortedByDescending { it.length })
             val dx = xs.first { it.first == "12" }.second; val dotx = xs.first { it.first == "." }.second
-            if (dir > 0) assertTrue("LTR: digits then dot", dx < dotx) else assertTrue("RTL: reads 1. (digits left of dot)", dx < dotx)
+            if (dir > 0) assertTrue("LTR: digits then dot", dx < dotx) else assertTrue("RTL: digit at the right edge, dot on its left", dotx < dx)
         }
     }
 
@@ -172,5 +172,17 @@ class SurfacePolishTest {
         assertTrue(v.dispatchTouchEvent(ev(android.view.MotionEvent.ACTION_UP)))
         assertEquals(1, taps)
         assertFalse("tapping the row must not focus the editor (keyboard)", v.isFocused)
+    }
+
+    @Test fun redrawSpanKeepsSpanAndRange() {
+        val v = view(Block.Audio("t_clip.m4a", 10_000), Block.Text("after"))
+        val t = v.text!!
+        val sp = t.getSpans(0, t.length, AudioAttachSpan::class.java)[0]
+        val s0 = t.getSpanStart(sp); val e0 = t.getSpanEnd(sp); val f0 = t.getSpanFlags(sp)
+        val before = t.toString()
+        v.redrawAttachments("t_clip.m4a")
+        assertEquals(before, t.toString())
+        assertEquals(s0, t.getSpanStart(sp)); assertEquals(e0, t.getSpanEnd(sp)); assertEquals(f0, t.getSpanFlags(sp))
+        assertEquals(1, t.getSpans(0, t.length, AudioAttachSpan::class.java).size)
     }
 }

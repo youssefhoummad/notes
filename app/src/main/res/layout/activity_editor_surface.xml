@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/editorRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/editor_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
+
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_back"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/save" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/btnUndo"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_undo"
+            app:tint="@color/icon_main"
+            android:contentDescription="↶" />
+
+        <ImageButton
+            android:id="@+id/btnRedo"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_redo"
+            app:tint="@color/icon_main"
+            android:contentDescription="↷" />
+
+        <ImageButton
+            android:id="@+id/btnDone"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_check"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/save" />
+
+        <ImageButton
+            android:id="@+id/btnTheme"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_palette"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/appearance" />
+
+        <ImageButton
+            android:id="@+id/btnDeleteTask"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_delete"
+            app:tint="@color/icon_main"
+            android:visibility="gone"
+            android:contentDescription="@string/delete" />
+
+        <ImageButton
+            android:id="@+id/btnMore"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_more"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/settings_title" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="false">
+
+        <LinearLayout
+            android:id="@+id/pageContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp">
+
+            <EditText
+                android:id="@+id/editTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/hint_title"
+                android:textColorHint="@color/text_faint"
+                android:textColor="@color/title_text"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:background="@null"
+                android:textAlignment="textStart"
+                android:textDirection="firstStrongRtl"
+                android:paddingStart="22dp"
+                android:paddingEnd="22dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="2dp"
+                android:maxLines="1"
+                android:imeOptions="actionNext"
+                android:inputType="textCapSentences" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="22dp"
+                android:paddingEnd="22dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    android:id="@+id/metaDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_faint"
+                    android:textSize="12.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="  |  "
+                    android:textColor="@color/text_faint"
+                    android:textSize="12.5sp" />
+
+                <TextView
+                    android:id="@+id/metaChars"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_faint"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <com.temzit.notes.doc.SingleSurfaceEditText
+                android:id="@+id/surface"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="320dp"
+                android:background="@null"
+                android:hint="@string/hint_body"
+                android:textColorHint="@color/text_faint"
+                android:inputType="textMultiLine|textCapSentences"
+                android:paddingStart="22dp"
+                android:paddingEnd="22dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="16dp" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <TextView
+        android:id="@+id/recordingBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/red_record"
+        android:text="@string/recording"
+        android:textColor="#FFFFFF"
+        android:textSize="13.5sp"
+        android:gravity="center"
+        android:padding="10dp"
+        android:visibility="gone" />
+
+    <HorizontalScrollView
+        android:id="@+id/themeStrip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:scrollbars="none"
+        android:background="@color/editor_bg">
+
+        <LinearLayout
+            android:id="@+id/themeStripRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp" />
+    </HorizontalScrollView>
+
+    <View
+        android:id="@+id/toolbarDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider" />
+
+    <LinearLayout
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:orientation="horizontal"
+        android:background="@color/editor_bg">
+
+        <ImageButton
+            android:id="@+id/toolText"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_h"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/heading" />
+
+        <ImageButton
+            android:id="@+id/toolList"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_list"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/list_bullet" />
+
+        <ImageButton
+            android:id="@+id/toolStyle"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_text_style"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/style_bold" />
+
+        <ImageButton
+            android:id="@+id/toolQuote"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_quote"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/quote" />
+
+        <ImageButton
+            android:id="@+id/toolDraw"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_draw"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/drawing_title" />
+
+        <ImageButton
+            android:id="@+id/toolImage"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_image"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/open_image" />
+
+        <ImageButton
+            android:id="@+id/toolMic"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_mic"
+            app:tint="@color/icon_main"
+            android:contentDescription="@string/audio_clip" />
+    </LinearLayout>
+</LinearLayout>

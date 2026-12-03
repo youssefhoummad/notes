@@ -433,7 +433,8 @@ class MainActivity : BaseActivity() {
     }
 
     private fun openEditor(id: Long, isNew: Boolean = false) {
-        startActivity(Intent(this, EditorActivity::class.java)
+        val surface = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("surface_editor", false)
+        startActivity(Intent(this, if (surface) SurfaceEditorActivity::class.java else EditorActivity::class.java)
             .putExtra("note_id", id).putExtra("is_new", isNew))
     }
 

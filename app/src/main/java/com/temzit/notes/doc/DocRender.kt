@@ -1,0 +1,95 @@
+package com.temzit.notes.doc
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Typeface
+import android.util.LruCache
+import androidx.core.content.ContextCompat
+import com.temzit.notes.Accent
+import com.temzit.notes.Fmt
+import com.temzit.notes.FontScale
+import com.temzit.notes.MediaFiles
+import com.temzit.notes.R
+import com.temzit.notes.ThemeColors
+
+/**
+ * Render configuration for the single-surface document: every size and color
+ * the doc spans draw with, bound from the app's FontScale / Accent /
+ * ThemeColors by the surface view (one editor is open at a time, so a shared
+ * holder is safe - same pattern as FontScale's typeface cache). Tests can set
+ * the fields directly.
+ */
+object DocRender {
+    var bodyPx = 17f * 3f            // overwritten by bind()
+    var typeface: Typeface? = null
+    var textPrimary = 0xFF000000.toInt()
+    var textFaint = 0x66000000
+    var accent = 0xFF000000.toInt()
+    var quoteBarColor = 0xFF000000.toInt()
+    var markerColor = 0xFF000000.toInt()
+    var chipBg = 0x11000000
+    var checkMarkColor = 0xFFFFFFFF.toInt()
+
+    var quoteBarPx = 12
+    var quoteMarginPx = 56
+    var listMarginPx = 72
+    var listGapPx = 24
+    var bulletRadiusPx = 9f
+    var checkBoxPx = 52
+    var audioRowPx = 174
+    var audioLabelPx = 40f
+
+    /** Usable width for attachments (view width minus padding); set by the view. */
+    @Volatile var contentWidthPx = 0
+
+    /** "Audio clip · 1:23" label builder, bound from resources by the view. */
+    var audioLabel: (Long) -> String = { ms -> Fmt.duration(ms) }
+
+    /** Called on a cache miss from a draw pass; the view decodes async. */
+    @Volatile var onBitmapNeeded: ((String) -> Unit)? = null
+
+    private val bitmaps = LruCache<String, Bitmap>(24)
+
+    fun bitmap(path: String): Bitmap? = bitmaps.get(path)
+    fun putBitmap(path: String, bmp: Bitmap) { bitmaps.put(path, bmp) }
+    fun clearBitmaps() { bitmaps.evictAll() }
+
+    fun headingDeltaPx(level: Int): Float = when (level) {
+        1 -> h1DeltaPx; 2 -> h2DeltaPx; else -> h3DeltaPx
+    }
+    private var h1DeltaPx = 21f
+    private var h2DeltaPx = 15f
+    private var h3DeltaPx = 10.5f
+
+    /** Compute everything from the user's settings and this note's theme. */
+    fun bind(c: Context, theme: Int) {
+        val sd = c.resources.displayMetrics.scaledDensity
+        val d = c.resources.displayMetrics.density
+        bodyPx = FontScale.body(c) * sd
+        typeface = FontScale.typeface(c)
+        h1DeltaPx = FontScale.headingDelta(1) * sd
+        h2DeltaPx = FontScale.headingDelta(2) * sd
+        h3DeltaPx = FontScale.headingDelta(3) * sd
+        textPrimary = ThemeColors.textPrimary(c, theme)
+        textFaint = ThemeColors.textFaint(c, theme)
+        accent = Accent.current(c)
+        quoteBarColor = accent
+        markerColor = textPrimary
+        chipBg = ContextCompat.getColor(c, R.color.chip_bg)
+        checkMarkColor = 0xFFFFFFFF.toInt()
+        quoteBarPx = (3 * d).toInt().coerceAtLeast(2)
+        quoteMarginPx = (14 * d).toInt() + quoteBarPx + (8 * d).toInt()
+        listMarginPx = (28 * d).toInt()
+        listGapPx = (10 * d).toInt()
+        bulletRadiusPx = 2.6f * d
+        checkBoxPx = (20 * d).toInt()
+        audioRowPx = (58 * d).toInt()
+        audioLabelPx = 13.5f * sd
+        audioLabel = { ms -> "${c.getString(R.string.audio_clip)} · ${Fmt.duration(ms)}" }
+    }
+
+    /** Async decode entry used by the surface view; runs the loader off the
+     *  UI thread elsewhere and stores the result here. */
+    fun decodeBlocking(c: Context, path: String): Bitmap? =
+        MediaFiles.thumb(c, path, contentWidthPx.takeIf { it > 0 } ?: 1080)
+}

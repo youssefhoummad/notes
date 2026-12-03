@@ -55,6 +55,17 @@ class SettingsActivity : BaseActivity() {
             startActivity(Intent(this, WelcomeActivity::class.java))
         }
 
+        val rowSurface = findViewById<TextView>(R.id.rowSurface)
+        fun paintSurface() {
+            val on = prefs.getBoolean("surface_editor", false)
+            rowSurface.text = (if (on) "\u2713 " else "") + getString(R.string.surface_editor_row)
+        }
+        paintSurface()
+        rowSurface.setOnClickListener {
+            prefs.edit().putBoolean("surface_editor", !prefs.getBoolean("surface_editor", false)).commit()
+            paintSurface()
+        }
+
         findViewById<ImageButton>(R.id.btnBackSettings).setOnClickListener { finish() }
         findViewById<TextView>(R.id.themeSystem).setOnClickListener { setThemeMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) }
         findViewById<TextView>(R.id.themeLight).setOnClickListener { setThemeMode(AppCompatDelegate.MODE_NIGHT_NO) }

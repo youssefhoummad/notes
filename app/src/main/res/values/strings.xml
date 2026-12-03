@@ -141,4 +141,5 @@
     <string name="welcome_b4">No internet, no accounts. Deleted notes wait 30 days in the recycle bin, and you can export everything as Markdown.</string>
     <string name="extend_selection">Extend selection</string>
     <string name="share_selection">Share</string>
+    <string name="surface_editor_row">Experimental editor: single surface</string>
 </resources>

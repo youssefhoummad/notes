@@ -1,0 +1,257 @@
+package com.temzit.notes.doc
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.style.CharacterStyle
+import android.text.style.LeadingMarginSpan
+import android.text.style.MetricAffectingSpan
+import android.text.style.ParagraphStyle
+import android.text.style.ReplacementSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.StyleSpan
+
+/**
+ * Span types of the single-surface editor document: the whole note body lives
+ * in ONE SpannableStringBuilder so the framework's own selection (native
+ * handles, native toolbar) works across the whole note. Pure Kotlin and
+ * android.text spans only - no HTML anywhere.
+ *
+ * The same classes are the converter's markers (DocConverter) and the
+ * renderer: paragraph-level styles (heading, quote, list, paragraph
+ * bold/italic/strike) are distinct classes from the inline styles so the
+ * converter can tell "this whole paragraph is bold" apart from "this range is
+ * bold". All sizes/colors come from [DocRender], bound by the surface view.
+ */
+
+/** Heading paragraph, level 1..3 (Block.Text.heading). Bigger and bold. */
+class HeadingSpan(val level: Int) : MetricAffectingSpan(), ParagraphStyle {
+    override fun updateMeasureState(p: TextPaint) {
+        p.textSize = DocRender.bodyPx + DocRender.headingDeltaPx(level)
+        p.typeface = Typeface.create(DocRender.typeface ?: Typeface.DEFAULT, Typeface.BOLD)
+    }
+    override fun updateDrawState(p: TextPaint) = updateMeasureState(p)
+}
+
+/** Quote paragraph: accent bar on the start side + indent (Block.Text.quote).
+ *  The bar follows the paragraph direction (dir from the layout), so RTL
+ *  paragraphs get the bar on the right. */
+class QuoteSpan : LeadingMarginSpan {
+    override fun getLeadingMargin(first: Boolean): Int = DocRender.quoteMarginPx
+
+    override fun drawLeadingMargin(
+        c: Canvas, p: Paint, x: Int, dir: Int,
+        top: Int, baseline: Int, bottom: Int,
+        text: CharSequence, lineStart: Int, lineEnd: Int,
+        first: Boolean, layout: android.text.Layout
+    ) {
+        val old = p.color
+        val bw = DocRender.quoteBarPx
+        p.color = DocRender.quoteBarColor
+        p.style = Paint.Style.FILL
+        val x0 = if (dir >= 0) x.toFloat() else (x - bw).toFloat()
+        c.drawRoundRect(RectF(x0, top.toFloat(), x0 + bw, bottom.toFloat()), bw / 2f, bw / 2f, p)
+        p.color = old
+    }
+}
+
+/**
+ * One checklist line (one Block.Checklist item): draws the marker (checkbox,
+ * bullet or number) on the leading side, first line of the paragraph only.
+ * [number] is assigned by the surface's renumber pass for KIND_NUMBER.
+ * A done KIND_CHECK line is struck through and faint, like the block editor.
+ */
+class ListSpan(val kind: Int, var done: Boolean) : LeadingMarginSpan.LeadingMarginSpan2, CharacterStyle() {
+    /** 1-based ordinal for KIND_NUMBER, set by SingleSurfaceEditText.renumberLists(). */
+    var number: Int = 1
+
+    override fun getLeadingMarginLineCount(): Int = 1
+    override fun getLeadingMargin(first: Boolean): Int = if (first) DocRender.listMarginPx else 0
+
+    override fun updateDrawState(p: TextPaint) {
+        if (kind == com.temzit.notes.Block.Checklist.KIND_CHECK && done) {
+            p.isStrikeThruText = true
+            p.color = DocRender.textFaint
+        }
+    }
+
+    override fun drawLeadingMargin(
+        c: Canvas, p: Paint, x: Int, dir: Int,
+        top: Int, baseline: Int, bottom: Int,
+        text: CharSequence, lineStart: Int, lineEnd: Int,
+        first: Boolean, layout: android.text.Layout
+    ) {
+        if (!first) return
+        val oldColor = p.color
+        val oldStyle = p.style
+        val oldSize = p.textSize
+        when (kind) {
+            com.temzit.notes.Block.Checklist.KIND_CHECK -> drawCheckbox(c, p, x, dir, top, bottom)
+            com.temzit.notes.Block.Checklist.KIND_BULLET -> {
+                p.color = DocRender.markerColor
+                p.style = Paint.Style.FILL
+                val r = DocRender.bulletRadiusPx
+                val cx = x + dir * (DocRender.listMarginPx - DocRender.listGapPx - r)
+                c.drawCircle(cx, (top + bottom) / 2f - p.textSize * 0.12f, r, p)
+            }
+            else -> { // KIND_NUMBER, Western digits per his standing rule
+                p.color = DocRender.markerColor
+                p.style = Paint.Style.FILL
+                p.textSize = DocRender.bodyPx
+                val label = "$number."
+                val tx = if (dir >= 0) {
+                    p.textAlign = Paint.Align.LEFT; x.toFloat()
+                } else {
+                    p.textAlign = Paint.Align.RIGHT; x.toFloat()
+                }
+                c.drawText(label, tx, baseline.toFloat(), p)
+                p.textAlign = Paint.Align.LEFT
+            }
+        }
+        p.color = oldColor
+        p.style = oldStyle
+        p.textSize = oldSize
+    }
+
+    private fun drawCheckbox(c: Canvas, p: Paint, x: Int, dir: Int, top: Int, bottom: Int) {
+        val box = DocRender.checkBoxPx
+        val x0 = if (dir >= 0) x.toFloat() else (x - box).toFloat()
+        val y0 = (top + bottom) / 2f - box / 2f - p.textSize * 0.12f
+        val rect = RectF(x0, y0, x0 + box, y0 + box)
+        if (done) {
+            p.color = DocRender.accent
+            p.style = Paint.Style.FILL
+            c.drawRoundRect(rect, box * 0.22f, box * 0.22f, p)
+            // white check mark
+            p.color = DocRender.checkMarkColor
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = box * 0.12f
+            p.isAntiAlias = true
+            val path = Path()
+            path.moveTo(x0 + box * 0.22f, y0 + box * 0.52f)
+            path.lineTo(x0 + box * 0.44f, y0 + box * 0.74f)
+            path.lineTo(x0 + box * 0.80f, y0 + box * 0.28f)
+            c.drawPath(path, p)
+            p.strokeWidth = 1f
+        } else {
+            p.color = DocRender.textFaint
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = box * 0.09f
+            c.drawRoundRect(rect, box * 0.22f, box * 0.22f, p)
+            p.strokeWidth = 1f
+        }
+    }
+}
+
+/** Paragraph-wide bold (Block.Text.bold). Subclasses the framework style so
+ *  rendering comes free; the converter matches on the exact class. */
+class ParaBoldSpan : StyleSpan(Typeface.BOLD)
+
+/** Paragraph-wide italic (Block.Text.italic). */
+class ParaItalicSpan : StyleSpan(Typeface.ITALIC)
+
+/** Paragraph-wide strikethrough (Block.Text.strike). */
+class ParaStrikeSpan : StrikethroughSpan()
+
+/** Inline image or drawing (Block.Image) on its own ATTACH placeholder char.
+ *  Width follows the block size field (0 = full, 1 = 65%, 2 = 40% of the
+ *  content width); height follows the bitmap aspect once decoded. */
+class ImageAttachSpan(val path: String, val drawing: Boolean, val size: Int) : ReplacementSpan() {
+
+    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+        val w = width()
+        if (fm != null) {
+            val h = height()
+            fm.ascent = -h
+            fm.descent = 0
+            fm.top = -h
+            fm.bottom = 0
+        }
+        return w
+    }
+
+    fun width(): Int {
+        val cw = DocRender.contentWidthPx
+        return when (size) {
+            1 -> (cw * 0.65f).toInt()
+            2 -> (cw * 0.40f).toInt()
+            else -> cw
+        }.coerceAtLeast(1)
+    }
+
+    fun height(): Int {
+        val bmp = DocRender.bitmap(path)
+        val w = width()
+        return if (bmp != null && bmp.width > 0) (w * bmp.height.toFloat() / bmp.width).toInt()
+        else (w * 0.6f).toInt() // placeholder aspect until the bitmap arrives
+    }
+
+    override fun draw(
+        canvas: Canvas, text: CharSequence, start: Int, end: Int,
+        x: Float, top: Int, y: Int, bottom: Int, paint: Paint
+    ) {
+        val bmp = DocRender.bitmap(path)
+        val w = width().toFloat()
+        val h = height().toFloat()
+        if (bmp == null) {
+            // not decoded yet: neutral box, and ask the surface to load it
+            paint.style = Paint.Style.FILL
+            paint.color = DocRender.chipBg
+            canvas.drawRoundRect(RectF(x, top.toFloat(), x + w, top + h), 12f, 12f, paint)
+            DocRender.onBitmapNeeded?.invoke(path)
+            return
+        }
+        val dst = RectF(x, top.toFloat(), x + w, top + h)
+        canvas.drawBitmap(bmp, null, dst, paint)
+    }
+}
+
+/** Inline audio clip (Block.Audio) on its own ATTACH placeholder char: a
+ *  rounded row with a play button and the duration label. */
+class AudioAttachSpan(val path: String, val durationMs: Long) : ReplacementSpan() {
+
+    override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+        if (fm != null) {
+            val h = DocRender.audioRowPx
+            fm.ascent = -h
+            fm.descent = 0
+            fm.top = -h
+            fm.bottom = 0
+        }
+        return DocRender.contentWidthPx.coerceAtLeast(1)
+    }
+
+    override fun draw(
+        canvas: Canvas, text: CharSequence, start: Int, end: Int,
+        x: Float, top: Int, y: Int, bottom: Int, paint: Paint
+    ) {
+        val w = DocRender.contentWidthPx.toFloat()
+        val h = DocRender.audioRowPx.toFloat()
+        paint.style = Paint.Style.FILL
+        paint.color = DocRender.chipBg
+        val rect = RectF(x, top.toFloat(), x + w, top + h)
+        canvas.drawRoundRect(rect, DocRender.audioRowPx * 0.22f, DocRender.audioRowPx * 0.22f, paint)
+        // play button: accent circle + white triangle, on the left of the row
+        val r = h * 0.30f
+        val cx = x + h * 0.5f
+        val cy = top + h / 2f
+        paint.color = DocRender.accent
+        canvas.drawCircle(cx, cy, r, paint)
+        paint.color = DocRender.checkMarkColor
+        val tri = Path()
+        tri.moveTo(cx - r * 0.30f, cy - r * 0.45f)
+        tri.lineTo(cx - r * 0.30f, cy + r * 0.45f)
+        tri.lineTo(cx + r * 0.45f, cy)
+        tri.close()
+        canvas.drawPath(tri, paint)
+        // label
+        paint.color = DocRender.textPrimary
+        paint.textSize = DocRender.audioLabelPx
+        val label = DocRender.audioLabel(durationMs)
+        val ty = cy - (paint.descent() + paint.ascent()) / 2f
+        canvas.drawText(label, cx + r + h * 0.25f, ty, paint)
+    }
+}

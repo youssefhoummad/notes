@@ -37,10 +37,10 @@ class CopyNoteTest {
 
     @Test fun plainTextCoversTitleParagraphsAndChecklistItems() {
         act.note.title = "خطة الأسبوع"
-        act.note.blocks = mutableListOf(
+        act.findViewById<com.temzit.notes.doc.SingleSurfaceEditText>(R.id.surface).setBlocks(listOf(
             Block.Text("الفقرة الأولى"),
             Block.Checklist(mutableListOf(CheckItem("المهمة واحد", false), CheckItem("", false))),
-            Block.Text(""))
+            Block.Text("")))
         val txt = act.notePlainText()
         assertTrue(txt.contains("خطة الأسبوع"))
         assertTrue(txt.contains("الفقرة الأولى"))
@@ -49,10 +49,10 @@ class CopyNoteTest {
 
     @Test fun emptyBlocksAndBlankItemsAreSkipped() {
         act.note.title = ""
-        act.note.blocks = mutableListOf(
+        act.findViewById<com.temzit.notes.doc.SingleSurfaceEditText>(R.id.surface).setBlocks(listOf(
             Block.Text(""),
             Block.Checklist(mutableListOf(CheckItem("", false))),
-            Block.Text("النص الوحيد"))
+            Block.Text("النص الوحيد")))
         assertEquals("النص الوحيد", act.notePlainText())
     }
 }

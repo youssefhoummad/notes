@@ -44,6 +44,28 @@ class UpdatePathTest {
 
     private lateinit var ctrl: org.robolectric.android.controller.ActivityController<SurfaceEditorActivity>
 
+
+    /** Content and styles line by line, independent of how paragraphs are grouped in blocks
+     *  (the single editor merges neighbouring same-style paragraphs into one block). */
+    private fun canon(blocks: List<Block>): List<String> {
+        val out = mutableListOf<String>()
+        for (b in blocks) when (b) {
+            is Block.Text -> {
+                var off = 0
+                for (line in b.text.split("\n")) {
+                    val sp = b.spans.filter { it.start >= off && it.end <= off + line.length }
+                        .map { "${it.kind}${it.start - off}-${it.end - off}" }.sorted()
+                    out += "T|$line|h${b.heading}|b${b.bold}|i${b.italic}|s${b.strike}|q${b.quote}|$sp"
+                    off += line.length + 1
+                }
+            }
+            is Block.Checklist -> b.items.forEach { out += "C${b.kind}|${it.text}|${it.done}" }
+            is Block.Image -> out += "I|${b.path}|${b.drawing}|${b.size}"
+            is Block.Audio -> out += "A|${b.path}|${b.durationMs}"
+        }
+        return out
+    }
+
     private fun open(id: Long): SurfaceEditorActivity {
         val ctx = TestKit.app
         ctrl = Robolectric.buildActivity(SurfaceEditorActivity::class.java,
@@ -71,18 +93,21 @@ class UpdatePathTest {
 
         val act = open(id)
         act.syncNote()
-        assertEquals("blocks after opening", beforeJson, act.note.blocksJson())
+        assertEquals("content after opening", canon(before.blocks), canon(act.note.blocks))
 
         ctrl.pause()                 // the editor saves on pause, like leaving the note
         TestKit.settle(800)
         val after = Db.get(TestKit.app).noteById(id)!!
-        assertEquals("stored blocks after saving", beforeJson, after.blocksJson())
+        assertEquals("stored content after saving", canon(before.blocks), canon(after.blocks))
+        // a second open and save changes nothing more
+        val act2 = open(id)
+        ctrl.pause(); TestKit.settle(800)
+        assertEquals(after.blocksJson(), Db.get(TestKit.app).noteById(id)!!.blocksJson())
         assertEquals(before.title, after.title)
         assertEquals(before.theme, after.theme)
         assertEquals(before.type, after.type)
         assertEquals(before.categoryId, after.categoryId)
         assertEquals(before.created, after.created)
-        assertEquals(before.blocks, after.blocks)
     }
 
     @Test fun checklistTaskNoteSurvives() {

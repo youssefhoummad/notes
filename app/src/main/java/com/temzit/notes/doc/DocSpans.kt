@@ -55,7 +55,7 @@ class QuoteSpan : LeadingMarginSpan {
         if (text is Spanned && lineStart > 0 && (lineEnd - lineStart <= 1) &&
             (lineEnd <= lineStart || text[lineStart] == '\n') &&
             text.getSpans(lineStart - 1, lineStart, QuoteSpan::class.java).isNotEmpty() &&
-            (lineEnd >= text.length || text.getSpans(lineEnd, lineEnd + 1, QuoteSpan::class.java).isEmpty())) return
+            (lineStart + 1 >= text.length || text.getSpans(lineStart + 1, lineStart + 2, QuoteSpan::class.java).isEmpty())) return
         val old = p.color
         val bw = DocRender.quoteBarPx
         p.color = DocRender.quoteBarColor

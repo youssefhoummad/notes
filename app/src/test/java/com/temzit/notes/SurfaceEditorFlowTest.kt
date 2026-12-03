@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Looper
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import com.temzit.notes.doc.AudioAttachSpan
 import com.temzit.notes.doc.SingleSurfaceEditText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

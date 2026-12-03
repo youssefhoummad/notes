@@ -254,6 +254,14 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         }
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // attachment rows are sized from the content width, which must be right
+        // BEFORE the text layout is built, or images get a 1px-wide first layout
+        val w = android.view.View.MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
+        if (w > 0 && DocRender.contentWidthPx != w) DocRender.contentWidthPx = w
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val cw = w - paddingLeft - paddingRight

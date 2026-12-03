@@ -142,7 +142,9 @@ class SurfacePolishTest {
         val acc = DocRender.accent or 0xFF000000.toInt()
         val a0 = count(start, acc, 70); val a1 = count(mid, acc, 70); val a2 = count(end, acc, 70)
         assertFalse("pause icon differs from play icon", idle.sameAs(start))
-        assertTrue("progress fills bars: $a0 < $a1 < $a2", a0 < a1 && a1 < a2)
+        assertTrue("a1 > a0", a1 > a0)
+        assertTrue("a2 > a1", a2 > a1)
+        assertTrue("a0 small", a0 < 50)
         assertFalse("seconds label changes", start.sameAs(mid))
     }
 }

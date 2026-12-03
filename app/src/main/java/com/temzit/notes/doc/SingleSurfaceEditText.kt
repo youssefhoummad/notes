@@ -42,6 +42,8 @@ class SingleSurfaceEditText @JvmOverloads constructor(
     var onPasteText: ((committed: String?) -> Boolean)? = null
     var onPasteUri: ((uri: android.net.Uri) -> Boolean)? = null
 
+    private val bitmapLoader: (String) -> Unit = { path -> loadBitmap(path) }
+    private val peaksLoader: (String) -> Unit = { path -> loadPeaks(path) }
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var theme = 0
     private var applying = false
@@ -55,8 +57,9 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         setHorizontallyScrolling(false)
         textDirection = TEXT_DIRECTION_FIRST_STRONG
         gravity = android.view.Gravity.TOP or android.view.Gravity.START
-        DocRender.onBitmapNeeded = { path -> loadBitmap(path) }
-        DocRender.onPeaksNeeded = { path -> loadPeaks(path) }
+        DocRender.onBitmapNeeded = bitmapLoader
+        DocRender.onPeaksNeeded = peaksLoader
+        setLineSpacing(0f, DocRender.lineSpacingMult)
 
         addTextChangedListener(object : android.text.TextWatcher {
             private var nlPos = -1
@@ -184,6 +187,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         text?.let { LinkSpans.apply(it) }
         renumberLists()
         text?.let { ensureGapSpan(it) }
+        if (isAttachedToWindow) preloadMedia()
     }
 
     /** Keep exactly one whole-document ParaGapSpan (the space after blocks). */
@@ -254,6 +258,19 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        DocRender.onBitmapNeeded = bitmapLoader
+        DocRender.onPeaksNeeded = peaksLoader
+        preloadMedia()
+    }
+
+    /** Start decoding every image of the note now instead of waiting for a draw. */
+    private fun preloadMedia() {
+        val t = text ?: return
+        t.getSpans(0, t.length, ImageAttachSpan::class.java).forEach { loadBitmap(it.path) }
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // attachment rows are sized from the content width, which must be right
         // BEFORE the text layout is built, or images get a 1px-wide first layout
@@ -270,28 +287,56 @@ class SingleSurfaceEditText @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        if (DocRender.onBitmapNeeded != null) DocRender.onBitmapNeeded = null
-        DocRender.onPeaksNeeded = null
+        // only clear our own hooks (a newer view may already have registered)
+        if (DocRender.onBitmapNeeded === bitmapLoader) DocRender.onBitmapNeeded = null
+        if (DocRender.onPeaksNeeded === peaksLoader) DocRender.onPeaksNeeded = null
     }
 
+    /** Attachment span under the touch, by line geometry (the whole row counts). */
+    private fun attachmentAt(event: MotionEvent): Any? {
+        val layout = layout ?: return null
+        val t = text ?: return null
+        val y = (event.y - totalPaddingTop + scrollY).toInt()
+        if (y < 0 || y > layout.height) return null
+        val line = layout.getLineForVertical(y)
+        val pos = layout.getLineStart(line)
+        if (pos >= t.length || t[pos] != DocConverter.ATTACH) return null
+        return t.getSpans(pos, pos + 1, ImageAttachSpan::class.java).firstOrNull()
+            ?: t.getSpans(pos, pos + 1, AudioAttachSpan::class.java).firstOrNull()
+    }
+
+    private var pendingAttach: Any? = null
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        // An attachment row is a button: the whole gesture is ours, so the text
+        // view never takes focus, shows the keyboard or starts a selection.
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                pendingAttach = if (isEnabled && !hasSelection()) attachmentAt(event) else null
+                if (pendingAttach != null) return true
+            }
+            MotionEvent.ACTION_MOVE -> if (pendingAttach != null) return true
+            MotionEvent.ACTION_CANCEL -> if (pendingAttach != null) { pendingAttach = null; return true }
+            MotionEvent.ACTION_UP -> {
+                val p = pendingAttach
+                pendingAttach = null
+                if (p != null) {
+                    if (attachmentAt(event) === p) {
+                        when (p) {
+                            is ImageAttachSpan -> onImageTap?.invoke(p)
+                            is AudioAttachSpan -> onAudioTap?.invoke(p)
+                        }
+                    }
+                    return true
+                }
+            }
+        }
         if (event.actionMasked == MotionEvent.ACTION_UP && isEnabled && !hasSelection()) {
             val layout = layout
             val t = text
             if (layout != null && t != null) {
-                // attachment tap: a tap on the placeholder char itself
-                val off = getOffsetForPosition(event.x, event.y)
-                for (pos in listOf(off, off - 1)) {
-                    if (pos < 0 || pos >= t.length) continue
-                    if (t[pos] == DocConverter.ATTACH) {
-                        t.getSpans(pos, pos + 1, ImageAttachSpan::class.java).firstOrNull()
-                            ?.let { onImageTap?.invoke(it); return true }
-                        t.getSpans(pos, pos + 1, AudioAttachSpan::class.java).firstOrNull()
-                            ?.let { onAudioTap?.invoke(it); return true }
-                    }
-                }
                 // checkbox tap: inside the leading margin of a KIND_CHECK line
-                val line = layout.getLineForVertical(event.y.toInt())
+                val line = layout.getLineForVertical((event.y - totalPaddingTop + scrollY).toInt().coerceAtLeast(0))
                 val lineStart = layout.getLineStart(line)
                 val sp = t.getSpans(lineStart, lineStart + 1, ListSpan::class.java)
                     .firstOrNull { it.kind == Block.Checklist.KIND_CHECK }

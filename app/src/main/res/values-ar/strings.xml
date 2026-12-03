@@ -55,7 +55,7 @@
     <string name="drawing_title">رسمة</string>
     <string name="clear">مسح</string>
     <string name="audio_clip">تسجيل صوتي</string>
-    <string name="version_line">الإصدار 1.71 (نسخة تجريبية)</string>
+    <string name="version_line">الإصدار 1.72 (نسخة تجريبية)</string>
     <string name="font_sample">هذا نص تجريبي لمعاينة حجم الخط</string>
     <string name="font_size_reset">إعادة الضبط</string>
     <string name="search">بحث</string>

@@ -55,7 +55,11 @@ class QuoteSpan : LeadingMarginSpan {
         p.color = DocRender.quoteBarColor
         p.style = Paint.Style.FILL
         val x0 = if (dir >= 0) x.toFloat() else (x - bw).toFloat()
-        c.drawRoundRect(RectF(x0, top.toFloat(), x0 + bw, bottom.toFloat()), bw / 2f, bw / 2f, p)
+        var bar = bottom
+        if (lineEnd > lineStart && lineEnd <= text.length && text[lineEnd - 1] == '\n') {
+            bar = (bottom - DocRender.blockGapPx).coerceAtLeast(top + 1) // last line: stop before the space after the block
+        }
+        c.drawRoundRect(RectF(x0, top.toFloat(), x0 + bw, bar.toFloat()), bw / 2f, bw / 2f, p)
         p.color = old
     }
 }
@@ -96,27 +100,34 @@ class ListSpan(val kind: Int, var done: Boolean) : LeadingMarginSpan.LeadingMarg
         val oldColor = p.color
         val oldStyle = p.style
         val oldSize = p.textSize
+        // marker center: middle of the lowercase text height above the baseline,
+        // independent of line spacing and the space after the block
+        val cyText = baseline - oldSize * 0.30f
         when (kind) {
-            com.temzit.notes.Block.Checklist.KIND_CHECK -> drawCheckbox(c, p, x, dir, top, bottom)
+            com.temzit.notes.Block.Checklist.KIND_CHECK -> drawCheckbox(c, p, x, dir, cyText)
             com.temzit.notes.Block.Checklist.KIND_BULLET -> {
                 p.color = DocRender.markerColor
                 p.style = Paint.Style.FILL
                 val r = DocRender.bulletRadiusPx
                 val cx = x + dir * (DocRender.listMarginPx - DocRender.listGapPx - r)
-                c.drawCircle(cx, (top + bottom) / 2f - p.textSize * 0.12f, r, p)
+                c.drawCircle(cx, cyText, r, p)
             }
-            else -> { // KIND_NUMBER, Western digits per his standing rule
+            else -> { // KIND_NUMBER: digits and dot drawn separately, so no bidi reordering can swap them
                 p.color = DocRender.markerColor
                 p.style = Paint.Style.FILL
                 p.textSize = DocRender.bodyPx
-                val label = ListSpan.numberLabel(number)
-                val tx = if (dir >= 0) {
-                    p.textAlign = Paint.Align.LEFT; x.toFloat()
-                } else {
-                    p.textAlign = Paint.Align.RIGHT; x.toFloat()
-                }
-                c.drawText(label, tx, baseline.toFloat(), p)
                 p.textAlign = Paint.Align.LEFT
+                val digits = number.toString()
+                val dw = p.measureText(digits)
+                val dotW = p.measureText(".")
+                if (dir >= 0) {
+                    c.drawText(digits, x.toFloat(), baseline.toFloat(), p)
+                    c.drawText(".", x + dw, baseline.toFloat(), p)
+                } else {
+                    // RTL: the dot sits at the start edge (right), digits to its left, reading "1."
+                    c.drawText(".", x - dotW, baseline.toFloat(), p)
+                    c.drawText(digits, x - dotW - dw, baseline.toFloat(), p)
+                }
             }
         }
         p.color = oldColor
@@ -124,10 +135,10 @@ class ListSpan(val kind: Int, var done: Boolean) : LeadingMarginSpan.LeadingMarg
         p.textSize = oldSize
     }
 
-    private fun drawCheckbox(c: Canvas, p: Paint, x: Int, dir: Int, top: Int, bottom: Int) {
+    private fun drawCheckbox(c: Canvas, p: Paint, x: Int, dir: Int, cy: Float) {
         val box = DocRender.checkBoxPx
         val x0 = if (dir >= 0) x.toFloat() else (x - box).toFloat()
-        val y0 = (top + bottom) / 2f - box / 2f - p.textSize * 0.12f
+        val y0 = cy - box / 2f
         val rect = RectF(x0, y0, x0 + box, y0 + box)
         if (done) {
             p.color = DocRender.accent
@@ -164,13 +175,6 @@ class ParaGapSpan : LineHeightSpan {
         fm: Paint.FontMetricsInt
     ) {
         if (end <= start || end > text.length) return
-        // line spacing is added here, not with setLineSpacing: the framework
-        // multiplier would also inflate image and audio rows
-        if (text[start] != DocConverter.ATTACH) {
-            val extra = ((fm.descent - fm.ascent) * (DocRender.lineSpacingMult - 1f)).toInt()
-            fm.descent += extra
-            fm.bottom += extra
-        }
         if (text[end - 1] != '\n') return
         var gap = DocRender.blockGapPx
         if (text is Spanned && end < text.length) {
@@ -178,8 +182,10 @@ class ParaGapSpan : LineHeightSpan {
             val next = text.getSpans(end, end + 1, ListSpan::class.java).firstOrNull()
             if (cur != null && next != null && cur.kind == next.kind) gap = DocRender.listItemGapPx
         }
-        fm.descent += gap
-        fm.bottom += gap
+        // the framework line-spacing multiplier scales this too, so the visible gap is gap
+        val raw = (gap / DocRender.lineSpacingMult).toInt()
+        fm.descent += raw
+        fm.bottom += raw
     }
 }
 
@@ -201,7 +207,7 @@ class ImageAttachSpan(val path: String, val drawing: Boolean, val size: Int) : R
     override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
         val w = width()
         if (fm != null) {
-            val h = height()
+            val h = (height() / DocRender.lineSpacingMult).toInt()
             fm.ascent = -h
             fm.descent = 0
             fm.top = -h
@@ -237,16 +243,19 @@ class ImageAttachSpan(val path: String, val drawing: Boolean, val size: Int) : R
         val bmp = DocRender.bitmap(path)
         val w = width().toFloat()
         val h = height().toFloat()
+        // own paint: the text paint is shared with the layout, and a translucent
+        // color left on it would draw the bitmap almost invisible (grey box)
+        val own = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         if (bmp == null) {
             // not decoded yet: neutral box, and ask the surface to load it
-            paint.style = Paint.Style.FILL
-            paint.color = DocRender.chipBg
-            canvas.drawRoundRect(RectF(x, top.toFloat(), x + w, top + h), 12f, 12f, paint)
+            own.style = Paint.Style.FILL
+            own.color = DocRender.chipBg
+            canvas.drawRoundRect(RectF(x, top.toFloat(), x + w, top + h), 12f, 12f, own)
             DocRender.onBitmapNeeded?.invoke(path)
             return
         }
         val dst = RectF(x, top.toFloat(), x + w, top + h)
-        canvas.drawBitmap(bmp, null, dst, paint)
+        canvas.drawBitmap(bmp, null, dst, own)
     }
 }
 
@@ -256,7 +265,7 @@ class AudioAttachSpan(val path: String, val durationMs: Long) : ReplacementSpan(
 
     override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
         if (fm != null) {
-            val h = DocRender.audioRowPx
+            val h = (DocRender.audioRowPx / DocRender.lineSpacingMult).toInt()
             fm.ascent = -h
             fm.descent = 0
             fm.top = -h
@@ -267,8 +276,10 @@ class AudioAttachSpan(val path: String, val durationMs: Long) : ReplacementSpan(
 
     override fun draw(
         canvas: Canvas, text: CharSequence, start: Int, end: Int,
-        x: Float, top: Int, y: Int, bottom: Int, paint: Paint
+        x: Float, top: Int, y: Int, bottom: Int, textPaint: Paint
     ) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG) // never touch the layout's shared paint
+        paint.typeface = textPaint.typeface
         val w = DocRender.contentWidthPx.toFloat()
         val h = DocRender.audioRowPx.toFloat()
         val playing = DocRender.playingPath == path

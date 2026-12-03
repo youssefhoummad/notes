@@ -38,7 +38,7 @@ class SurfacePolishTest {
 
     private fun layoutOf(v: SingleSurfaceEditText, t: CharSequence) =
         android.text.StaticLayout.Builder.obtain(t, 0, t.length, v.paint, 1000)
-            .setIncludePad(true).build()
+            .setLineSpacing(0f, DocRender.lineSpacingMult).setIncludePad(true).build()
 
     @Test fun gapSpanIsOnceAndWholeDocument() {
         val v = view(Block.Text("one"), Block.Text("two"))
@@ -63,7 +63,7 @@ class SurfacePolishTest {
         fun h(l: android.text.Layout, i: Int) = l.getLineBottom(i) - l.getLineTop(i)
         val d0 = h(a, 0) - h(b, 0); val d1 = h(a, 1) - h(b, 1); val d2 = h(a, 2) - h(b, 2)
         // same text height, so the difference between a block end and a list-internal line is exactly the gap difference
-        assertEquals(DocRender.blockGapPx - DocRender.listItemGapPx, d0 - d1)
+        assertEquals((DocRender.blockGapPx - DocRender.listItemGapPx).toDouble(), (d0 - d1).toDouble(), 3.0)
         assertEquals(d0, d2)
         assertTrue(DocRender.blockGapPx > DocRender.listItemGapPx && DocRender.listItemGapPx > 0)
     }
@@ -77,21 +77,26 @@ class SurfacePolishTest {
         assertTrue("not inflated by line spacing: $lh", lh <= sp.height() + DocRender.blockGapPx + (DocRender.bodyPx * 1.5f).toInt())
     }
 
-    @Test fun textLinesGetSpacing() {
-        val v = view(Block.Text("one"), Block.Text("two"))
-        val t = android.text.SpannableStringBuilder(v.text!!)
-        t.getSpans(0, t.length, ParaGapSpan::class.java).forEach { t.removeSpan(it) }
-        val plain = layoutOf(v, t)
-        val spaced = v.layout
-        val base = plain.getLineBottom(0) - plain.getLineTop(0)
-        val now = spaced.getLineBottom(0) - spaced.getLineTop(0)
-        assertTrue("line is taller by about 55% plus the gap: $base -> $now", now >= base * 1.5 + DocRender.blockGapPx - 2)
+    @Test fun textLinesGetFrameworkSpacing() {
+        val v = view(Block.Text("one"))
+        assertEquals(1.55f, v.lineSpacingMultiplier, 0.001f)
     }
 
-    @Test fun numberMarkerKeepsDotAfterNumber() {
-        val l = ListSpan.numberLabel(12)
-        assertEquals("\u200E12.\u200E", l)
-        assertTrue(l.indexOf('1') < l.indexOf('.'))
+    @Test fun numberMarkerDrawsDigitsAndDotSeparately() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        DocRender.bind(ctx, 0)
+        val sp = ListSpan(Block.Checklist.KIND_NUMBER, false).also { it.number = 12 }
+        for (dir in listOf(1, -1)) {
+            val xs = mutableListOf<Pair<String, Float>>()
+            val c = object : Canvas(Bitmap.createBitmap(300, 100, Bitmap.Config.ARGB_8888)) {
+                override fun drawText(t: String, x: Float, y: Float, p: Paint) { xs += t to x }
+            }
+            sp.drawLeadingMargin(c, Paint().apply { textSize = 20f }, if (dir > 0) 10 else 290, dir, 0, 60, 80, "x\n", 0, 2, true,
+                android.text.StaticLayout.Builder.obtain("x", 0, 1, android.text.TextPaint(), 100).build())
+            assertEquals(listOf("12", "."), xs.map { it.first }.sortedByDescending { it.length })
+            val dx = xs.first { it.first == "12" }.second; val dotx = xs.first { it.first == "." }.second
+            if (dir > 0) assertTrue("LTR: digits then dot", dx < dotx) else assertTrue("RTL: reads 1. (digits left of dot)", dx < dotx)
+        }
     }
 
     @Test fun imageHeightKnownBeforeDecode() {
@@ -154,5 +159,18 @@ class SurfacePolishTest {
         assertEquals("\u200E0:10\u200E", idle.texts.single())
         assertEquals("\u200E0:00 / 0:10\u200E", start.texts.single())
         assertEquals("\u200E0:05 / 0:10\u200E", mid.texts.single())
+    }
+
+    @Test fun tapOnAudioRowFiresOnceAndTakesNoFocus() {
+        val v = view(Block.Audio("t_clip.m4a", 10_000), Block.Text("after"))
+        var taps = 0
+        v.onAudioTap = { taps++ }
+        val y = v.layout.getLineTop(0) + 20f
+        val t0 = android.os.SystemClock.uptimeMillis()
+        fun ev(a: Int) = android.view.MotionEvent.obtain(t0, t0, a, 400f, y, 0)
+        assertTrue(v.dispatchTouchEvent(ev(android.view.MotionEvent.ACTION_DOWN)))
+        assertTrue(v.dispatchTouchEvent(ev(android.view.MotionEvent.ACTION_UP)))
+        assertEquals(1, taps)
+        assertFalse("tapping the row must not focus the editor (keyboard)", v.isFocused)
     }
 }

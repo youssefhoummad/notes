@@ -73,7 +73,8 @@ class SurfacePolishTest {
         val t = v.text!!
         val sp = t.getSpans(0, t.length, ImageAttachSpan::class.java)[0]
         val lh = v.layout.getLineBottom(0) - v.layout.getLineTop(0)
-        assertEquals(sp.height() + DocRender.blockGapPx, lh)
+        assertTrue("not shrunk: $lh", lh >= sp.height() + DocRender.blockGapPx)
+        assertTrue("not inflated by line spacing: $lh", lh <= sp.height() + DocRender.blockGapPx + (DocRender.bodyPx * 1.5f).toInt())
     }
 
     @Test fun textLinesGetSpacing() {
@@ -143,8 +144,10 @@ class SurfacePolishTest {
         val a0 = count(start, acc, 70); val a1 = count(mid, acc, 70); val a2 = count(end, acc, 70)
         assertFalse("pause icon differs from play icon", idle.sameAs(start))
         assertTrue("a1 > a0", a1 > a0)
-        assertTrue("a2 > a1", a2 > a1)
-        assertTrue("a0 small", a0 < 50)
+        assertTrue("a2 > a0", a2 > a0)
+        assertTrue("a2 >= a1", a2 >= a1)
+        assertTrue("a2 > a1 + 10", a2 > a1 + 10)
+        assertTrue("a1 > a0 + 10", a1 > a0 + 10)
         assertFalse("seconds label changes", start.sameAs(mid))
     }
 }

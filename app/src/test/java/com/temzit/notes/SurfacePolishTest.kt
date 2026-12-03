@@ -115,7 +115,19 @@ class SurfacePolishTest {
         assertEquals("0:00", DocRender.clock(-5))
     }
 
-    private fun drawAudio(playing: Boolean, pos: Long, peaks: FloatArray?): Bitmap {
+    /** Canvas that records what is drawn (works whatever the graphics mode). */
+    private class Rec(bmp: Bitmap) : Canvas(bmp) {
+        val roundRectColors = mutableListOf<Int>()
+        val texts = mutableListOf<String>()
+        override fun drawRoundRect(r: android.graphics.RectF, rx: Float, ry: Float, p: Paint) {
+            roundRectColors += p.color; super.drawRoundRect(r, rx, ry, p)
+        }
+        override fun drawText(t: String, x: Float, y: Float, p: Paint) {
+            texts += t; super.drawText(t, x, y, p)
+        }
+    }
+
+    private fun drawAudio(playing: Boolean, pos: Long, peaks: FloatArray?): Rec {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         DocRender.bind(ctx, 0)
         DocRender.contentWidthPx = 900
@@ -123,15 +135,9 @@ class SurfacePolishTest {
         if (peaks != null) DocRender.putPeaks(path, peaks)
         DocRender.playingPath = if (playing) path else null
         DocRender.playbackPositionMs = { pos }
-        val bmp = Bitmap.createBitmap(900, DocRender.audioRowPx, Bitmap.Config.ARGB_8888)
-        AudioAttachSpan(path, 10_000).draw(Canvas(bmp), "\uFFFC", 0, 1, 0f, 0, 0, DocRender.audioRowPx, Paint())
-        return bmp
-    }
-
-    private fun count(b: Bitmap, color: Int, fromX: Int): Int {
-        var n = 0
-        for (x in fromX until b.width) for (y in 0 until b.height) if (b.getPixel(x, y) == color) n++
-        return n
+        val rec = Rec(Bitmap.createBitmap(900, DocRender.audioRowPx, Bitmap.Config.ARGB_8888))
+        AudioAttachSpan(path, 10_000).draw(rec, "\uFFFC", 0, 1, 0f, 0, 0, DocRender.audioRowPx, Paint())
+        return rec
     }
 
     @Test fun audioRowShowsProgressAndTimeWhilePlaying() {
@@ -140,14 +146,13 @@ class SurfacePolishTest {
         val start = drawAudio(true, 0, peaks)
         val mid = drawAudio(true, 5000, peaks)
         val end = drawAudio(true, 10_000, peaks)
-        val acc = DocRender.accent or 0xFF000000.toInt()
-        val a0 = count(start, acc, 70); val a1 = count(mid, acc, 70); val a2 = count(end, acc, 70)
-        assertFalse("pause icon differs from play icon", idle.sameAs(start))
-        assertTrue("a1 > a0", a1 > a0)
-        assertTrue("a2 > a0", a2 > a0)
-        assertTrue("a2 >= a1", a2 >= a1)
-        assertTrue("a2 > a1 + 10", a2 > a1 + 10)
-        assertTrue("a1 > a0 + 10", a1 > a0 + 10)
-        assertFalse("seconds label changes", start.sameAs(mid))
+        val acc = DocRender.accent
+        fun filled(r: Rec) = r.roundRectColors.count { it == acc }
+        assertEquals(40, idle.roundRectColors.size - 1) // 40 bars + the row background
+        assertEquals(0, filled(idle)); assertEquals(0, filled(start))
+        assertEquals(20, filled(mid)); assertEquals(40, filled(end))
+        assertEquals("\u200E0:10\u200E", idle.texts.single())
+        assertEquals("\u200E0:00 / 0:10\u200E", start.texts.single())
+        assertEquals("\u200E0:05 / 0:10\u200E", mid.texts.single())
     }
 }

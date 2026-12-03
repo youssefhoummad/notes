@@ -239,7 +239,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         applying = true
         try { t.removeSpan(span); t.setSpan(span, st, en, fl) }
         catch (_: RuntimeException) { // e.g. a view that is not attached yet: plain invalidate is all that is possible
-            if (t.getSpanStart(span) < 0) t.setSpan(span, st, en, fl)
+            try { if (t.getSpanStart(span) < 0) t.setSpan(span, st, en, fl) } catch (_: RuntimeException) {}
         } finally { applying = was }
         invalidate()
     }

@@ -173,16 +173,4 @@ class SurfacePolishTest {
         assertEquals(1, taps)
         assertFalse("tapping the row must not focus the editor (keyboard)", v.isFocused)
     }
-
-    @Test fun redrawSpanKeepsSpanAndRange() {
-        val v = view(Block.Audio("t_clip.m4a", 10_000), Block.Text("after"))
-        val t = v.text!!
-        val sp = t.getSpans(0, t.length, AudioAttachSpan::class.java)[0]
-        val s0 = t.getSpanStart(sp); val e0 = t.getSpanEnd(sp); val f0 = t.getSpanFlags(sp)
-        val before = t.toString()
-        v.redrawAttachments("t_clip.m4a")
-        assertEquals(before, t.toString())
-        assertEquals(s0, t.getSpanStart(sp)); assertEquals(e0, t.getSpanEnd(sp)); assertEquals(f0, t.getSpanFlags(sp))
-        assertEquals(1, t.getSpans(0, t.length, AudioAttachSpan::class.java).size)
-    }
 }

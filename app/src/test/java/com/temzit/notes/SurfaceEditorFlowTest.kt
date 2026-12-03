@@ -125,4 +125,17 @@ class SurfaceEditorFlowTest {
         act.findViewById<android.widget.ImageButton>(R.id.btnRedo).performClick()
         assertEquals(listOf<Block>(Block.Text("أول ثان")), saved())
     }
+
+    @Test fun redrawSpanKeepsSpanAndRange() {
+        load(Block.Audio("t_clip.m4a", 10_000), Block.Text("after"))
+        val v = s
+        val t = v.text!!
+        val sp = t.getSpans(0, t.length, AudioAttachSpan::class.java)[0]
+        val s0 = t.getSpanStart(sp); val e0 = t.getSpanEnd(sp); val f0 = t.getSpanFlags(sp)
+        val before = t.toString()
+        v.redrawAttachments("t_clip.m4a")
+        assertEquals(before, t.toString())
+        assertEquals(s0, t.getSpanStart(sp)); assertEquals(e0, t.getSpanEnd(sp)); assertEquals(f0, t.getSpanFlags(sp))
+        assertEquals(1, t.getSpans(0, t.length, AudioAttachSpan::class.java).size)
+    }
 }

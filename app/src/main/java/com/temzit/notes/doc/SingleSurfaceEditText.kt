@@ -237,7 +237,10 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         val fl = t.getSpanFlags(span)
         val was = applying
         applying = true
-        try { t.removeSpan(span); t.setSpan(span, st, en, fl) } finally { applying = was }
+        try { t.removeSpan(span); t.setSpan(span, st, en, fl) }
+        catch (_: RuntimeException) { // e.g. a view that is not attached yet: plain invalidate is all that is possible
+            if (t.getSpanStart(span) < 0) t.setSpan(span, st, en, fl)
+        } finally { applying = was }
         invalidate()
     }
 

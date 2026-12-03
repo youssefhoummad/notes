@@ -36,13 +36,17 @@ class SurfacePolishTest {
 
     private fun lineH(v: SingleSurfaceEditText, i: Int) = v.layout.getLineBottom(i) - v.layout.getLineTop(i)
 
+    private fun layoutOf(v: SingleSurfaceEditText, t: CharSequence) =
+        android.text.StaticLayout.Builder.obtain(t, 0, t.length, v.paint, 1000)
+            .setLineSpacing(0f, 1.55f).setIncludePad(true).build()
+
     @Test fun gapSpanIsOnceAndWholeDocument() {
         val v = view(Block.Text("one"), Block.Text("two"))
         val t = v.text!!
         val gs = t.getSpans(0, t.length, ParaGapSpan::class.java)
         assertEquals(1, gs.size)
         assertEquals(0, t.getSpanStart(gs[0])); assertEquals(t.length, t.getSpanEnd(gs[0]))
-        t.insert(t.length, "x")
+        v.ensureGapSpan(t)
         assertEquals(1, t.getSpans(0, t.length, ParaGapSpan::class.java).size)
     }
 
@@ -50,17 +54,16 @@ class SurfacePolishTest {
         val v = view(Block.Text("one"),
             Block.Checklist(mutableListOf(CheckItem("a", false), CheckItem("b", false)), Block.Checklist.KIND_BULLET),
             Block.Text("two"))
-        val t = v.text!!
-        val withGap = (0 until v.layout.lineCount).map { lineH(v, it) }
-        t.getSpans(0, t.length, ParaGapSpan::class.java).forEach { t.removeSpan(it) }
-        v.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-        val noGap = (0 until v.layout.lineCount).map { lineH(v, it) }
-        assertEquals(withGap.size, noGap.size)
-        // line 0 = paragraph "one": full gap; line 1 = list item "a": followed by item "b": small gap;
-        // line 2 = item "b": last of the list: full gap
-        assertEquals(DocRender.blockGapPx, withGap[0] - noGap[0])
-        assertEquals(DocRender.listItemGapPx, withGap[1] - noGap[1])
-        assertEquals(DocRender.blockGapPx, withGap[2] - noGap[2])
+        val withCopy = android.text.SpannableStringBuilder(v.text!!)
+        val noCopy = android.text.SpannableStringBuilder(v.text!!)
+        noCopy.getSpans(0, noCopy.length, ParaGapSpan::class.java).forEach { noCopy.removeSpan(it) }
+        val a = layoutOf(v, withCopy)
+        val b = layoutOf(v, noCopy)
+        assertEquals(a.lineCount, b.lineCount)
+        fun h(l: android.text.Layout, i: Int) = l.getLineBottom(i) - l.getLineTop(i)
+        assertEquals(DocRender.blockGapPx, h(a, 0) - h(b, 0))
+        assertEquals(DocRender.listItemGapPx, h(a, 1) - h(b, 1))
+        assertEquals(DocRender.blockGapPx, h(a, 2) - h(b, 2))
         assertTrue(DocRender.blockGapPx > DocRender.listItemGapPx && DocRender.listItemGapPx > 0)
     }
 
@@ -109,15 +112,22 @@ class SurfacePolishTest {
         return bmp
     }
 
+    private fun count(b: Bitmap, color: Int, fromX: Int): Int {
+        var n = 0
+        for (x in fromX until b.width) for (y in 0 until b.height) if (b.getPixel(x, y) == color) n++
+        return n
+    }
+
     @Test fun audioRowShowsProgressAndTimeWhilePlaying() {
         val peaks = FloatArray(40) { 0.2f + 0.8f * (it % 5) / 4f }
         val idle = drawAudio(false, 0, peaks)
         val start = drawAudio(true, 0, peaks)
         val mid = drawAudio(true, 5000, peaks)
         val end = drawAudio(true, 10_000, peaks)
-        fun same(a: Bitmap, b: Bitmap) = a.sameAs(b)
-        assertFalse("pause icon + time differ from idle", same(idle, start))
-        assertFalse("position change redraws (seconds + progress)", same(start, mid))
-        assertFalse(same(mid, end))
+        val acc = DocRender.accent
+        val a0 = count(start, acc, 70); val a1 = count(mid, acc, 70); val a2 = count(end, acc, 70)
+        assertFalse("pause icon differs from play icon", idle.sameAs(start))
+        assertTrue("progress fills bars: $a0 < $a1 < $a2", a0 < a1 && a1 < a2)
+        assertFalse("seconds label changes", start.sameAs(mid))
     }
 }

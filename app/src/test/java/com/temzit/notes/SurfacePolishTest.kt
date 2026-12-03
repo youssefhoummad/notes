@@ -38,7 +38,7 @@ class SurfacePolishTest {
 
     private fun layoutOf(v: SingleSurfaceEditText, t: CharSequence) =
         android.text.StaticLayout.Builder.obtain(t, 0, t.length, v.paint, 1000)
-            .setLineSpacing(0f, 1.55f).setIncludePad(true).build()
+            .setIncludePad(true).build()
 
     @Test fun gapSpanIsOnceAndWholeDocument() {
         val v = view(Block.Text("one"), Block.Text("two"))
@@ -61,15 +61,30 @@ class SurfacePolishTest {
         val b = layoutOf(v, noCopy)
         assertEquals(a.lineCount, b.lineCount)
         fun h(l: android.text.Layout, i: Int) = l.getLineBottom(i) - l.getLineTop(i)
-        assertEquals(DocRender.blockGapPx, h(a, 0) - h(b, 0))
-        assertEquals(DocRender.listItemGapPx, h(a, 1) - h(b, 1))
-        assertEquals(DocRender.blockGapPx, h(a, 2) - h(b, 2))
+        val d0 = h(a, 0) - h(b, 0); val d1 = h(a, 1) - h(b, 1); val d2 = h(a, 2) - h(b, 2)
+        // same text height, so the difference between a block end and a list-internal line is exactly the gap difference
+        assertEquals(DocRender.blockGapPx - DocRender.listItemGapPx, d0 - d1)
+        assertEquals(d0, d2)
         assertTrue(DocRender.blockGapPx > DocRender.listItemGapPx && DocRender.listItemGapPx > 0)
     }
 
-    @Test fun lineSpacingMultiplierIsSet() {
-        val v = view(Block.Text("one"))
-        assertEquals(1.55f, v.lineSpacingMultiplier, 0.001f)
+    @Test fun attachmentRowsAreNotInflatedBySpacing() {
+        val v = view(Block.Image("t_img.png"), Block.Text("after"))
+        val t = v.text!!
+        val sp = t.getSpans(0, t.length, ImageAttachSpan::class.java)[0]
+        val lh = v.layout.getLineBottom(0) - v.layout.getLineTop(0)
+        assertEquals(sp.height() + DocRender.blockGapPx, lh)
+    }
+
+    @Test fun textLinesGetSpacing() {
+        val v = view(Block.Text("one"), Block.Text("two"))
+        val t = android.text.SpannableStringBuilder(v.text!!)
+        t.getSpans(0, t.length, ParaGapSpan::class.java).forEach { t.removeSpan(it) }
+        val plain = layoutOf(v, t)
+        val spaced = v.layout
+        val base = plain.getLineBottom(0) - plain.getLineTop(0)
+        val now = spaced.getLineBottom(0) - spaced.getLineTop(0)
+        assertTrue("line is taller by about 55% plus the gap: $base -> $now", now >= base * 1.5 + DocRender.blockGapPx - 2)
     }
 
     @Test fun numberMarkerKeepsDotAfterNumber() {
@@ -124,7 +139,7 @@ class SurfacePolishTest {
         val start = drawAudio(true, 0, peaks)
         val mid = drawAudio(true, 5000, peaks)
         val end = drawAudio(true, 10_000, peaks)
-        val acc = DocRender.accent
+        val acc = DocRender.accent or 0xFF000000.toInt()
         val a0 = count(start, acc, 70); val a1 = count(mid, acc, 70); val a2 = count(end, acc, 70)
         assertFalse("pause icon differs from play icon", idle.sameAs(start))
         assertTrue("progress fills bars: $a0 < $a1 < $a2", a0 < a1 && a1 < a2)

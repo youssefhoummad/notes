@@ -57,8 +57,6 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         gravity = android.view.Gravity.TOP or android.view.Gravity.START
         DocRender.onBitmapNeeded = { path -> loadBitmap(path) }
         DocRender.onPeaksNeeded = { path -> loadPeaks(path) }
-        // comfortable line spacing, like the block editor's text blocks
-        setLineSpacing(0f, 1.55f)
 
         addTextChangedListener(object : android.text.TextWatcher {
             private var nlPos = -1

@@ -39,6 +39,8 @@ object DocRender {
     var audioRowPx = 174
     var audioLabelPx = 40f
     /** Space after each block (paragraph, heading, quote, list, attachment). */
+    /** Line height multiplier for text lines (the block editor used 1.55). */
+    const val lineSpacingMult = 1.55f
     var blockGapPx = 30
     /** Smaller space between two items of the same list. */
     var listItemGapPx = 9

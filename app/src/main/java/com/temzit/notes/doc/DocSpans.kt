@@ -163,7 +163,15 @@ class ParaGapSpan : LineHeightSpan {
         text: CharSequence, start: Int, end: Int, spanstartv: Int, lineHeight: Int,
         fm: Paint.FontMetricsInt
     ) {
-        if (end <= start || end > text.length || text[end - 1] != '\n') return
+        if (end <= start || end > text.length) return
+        // line spacing is added here, not with setLineSpacing: the framework
+        // multiplier would also inflate image and audio rows
+        if (text[start] != DocConverter.ATTACH) {
+            val extra = ((fm.descent - fm.ascent) * (DocRender.lineSpacingMult - 1f)).toInt()
+            fm.descent += extra
+            fm.bottom += extra
+        }
+        if (text[end - 1] != '\n') return
         var gap = DocRender.blockGapPx
         if (text is Spanned && end < text.length) {
             val cur = text.getSpans(start, start + 1, ListSpan::class.java).firstOrNull()

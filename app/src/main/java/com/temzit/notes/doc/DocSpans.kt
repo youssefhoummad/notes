@@ -6,7 +6,9 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextPaint
+import android.text.Spanned
 import android.text.style.CharacterStyle
+import android.text.style.LineHeightSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.MetricAffectingSpan
 import android.text.style.ParagraphStyle
@@ -68,6 +70,12 @@ class ListSpan(val kind: Int, var done: Boolean) : LeadingMarginSpan.LeadingMarg
     /** 1-based ordinal for KIND_NUMBER, set by SingleSurfaceEditText.renumberLists(). */
     var number: Int = 1
 
+    companion object {
+        /** "1." with Western digits. LRM on both sides pins the dot after the
+         *  number even when the canvas resolves the run in an RTL paragraph. */
+        fun numberLabel(n: Int): String = "\u200E$n.\u200E"
+    }
+
     override fun getLeadingMarginLineCount(): Int = 1
     override fun getLeadingMargin(first: Boolean): Int = if (first) DocRender.listMarginPx else 0
 
@@ -101,7 +109,7 @@ class ListSpan(val kind: Int, var done: Boolean) : LeadingMarginSpan.LeadingMarg
                 p.color = DocRender.markerColor
                 p.style = Paint.Style.FILL
                 p.textSize = DocRender.bodyPx
-                val label = "$number."
+                val label = ListSpan.numberLabel(number)
                 val tx = if (dir >= 0) {
                     p.textAlign = Paint.Align.LEFT; x.toFloat()
                 } else {
@@ -146,6 +154,27 @@ class ListSpan(val kind: Int, var done: Boolean) : LeadingMarginSpan.LeadingMarg
     }
 }
 
+/** One span over the whole document: adds the space after each block (the
+ *  last line of every \n-terminated paragraph). Items of the same list get a
+ *  smaller gap so a list reads as one block. Kept whole-document by the view
+ *  (SingleSurfaceEditText.ensureGapSpan). */
+class ParaGapSpan : LineHeightSpan {
+    override fun chooseHeight(
+        text: CharSequence, start: Int, end: Int, spanstartv: Int, lineHeight: Int,
+        fm: Paint.FontMetricsInt
+    ) {
+        if (end <= start || end > text.length || text[end - 1] != '\n') return
+        var gap = DocRender.blockGapPx
+        if (text is Spanned && end < text.length) {
+            val cur = text.getSpans(start, start + 1, ListSpan::class.java).firstOrNull()
+            val next = text.getSpans(end, end + 1, ListSpan::class.java).firstOrNull()
+            if (cur != null && next != null && cur.kind == next.kind) gap = DocRender.listItemGapPx
+        }
+        fm.descent += gap
+        fm.bottom += gap
+    }
+}
+
 /** Paragraph-wide bold (Block.Text.bold). Subclasses the framework style so
  *  rendering comes free; the converter matches on the exact class. */
 class ParaBoldSpan : StyleSpan(Typeface.BOLD)
@@ -185,8 +214,12 @@ class ImageAttachSpan(val path: String, val drawing: Boolean, val size: Int) : R
     fun height(): Int {
         val bmp = DocRender.bitmap(path)
         val w = width()
-        return if (bmp != null && bmp.width > 0) (w * bmp.height.toFloat() / bmp.width).toInt()
-        else (w * 0.6f).toInt() // placeholder aspect until the bitmap arrives
+        // the header aspect is known before the bitmap is decoded, so the line
+        // height never changes when the bitmap arrives
+        val a = DocRender.aspect(path)
+        return if (a != null) (w * a).toInt().coerceAtLeast(1)
+        else if (bmp != null && bmp.width > 0) (w * bmp.height.toFloat() / bmp.width).toInt()
+        else (w * 0.6f).toInt()
     }
 
     override fun draw(
@@ -230,28 +263,62 @@ class AudioAttachSpan(val path: String, val durationMs: Long) : ReplacementSpan(
     ) {
         val w = DocRender.contentWidthPx.toFloat()
         val h = DocRender.audioRowPx.toFloat()
+        val playing = DocRender.playingPath == path
+        val pos = if (playing) DocRender.playbackPositionMs().coerceIn(0L, durationMs.coerceAtLeast(1L)) else 0L
         paint.style = Paint.Style.FILL
         paint.color = DocRender.chipBg
         val rect = RectF(x, top.toFloat(), x + w, top + h)
         canvas.drawRoundRect(rect, DocRender.audioRowPx * 0.22f, DocRender.audioRowPx * 0.22f, paint)
-        // play button: accent circle + white triangle, on the left of the row
+        // play / pause button: accent circle + white glyph, on the left of the row
         val r = h * 0.30f
         val cx = x + h * 0.5f
         val cy = top + h / 2f
         paint.color = DocRender.accent
         canvas.drawCircle(cx, cy, r, paint)
         paint.color = DocRender.checkMarkColor
-        val tri = Path()
-        tri.moveTo(cx - r * 0.30f, cy - r * 0.45f)
-        tri.lineTo(cx - r * 0.30f, cy + r * 0.45f)
-        tri.lineTo(cx + r * 0.45f, cy)
-        tri.close()
-        canvas.drawPath(tri, paint)
-        // label
-        paint.color = DocRender.textPrimary
+        if (playing) {
+            val bw = r * 0.26f
+            canvas.drawRect(cx - r * 0.42f, cy - r * 0.45f, cx - r * 0.42f + bw, cy + r * 0.45f, paint)
+            canvas.drawRect(cx + r * 0.16f, cy - r * 0.45f, cx + r * 0.16f + bw, cy + r * 0.45f, paint)
+        } else {
+            val tri = Path()
+            tri.moveTo(cx - r * 0.30f, cy - r * 0.45f)
+            tri.lineTo(cx - r * 0.30f, cy + r * 0.45f)
+            tri.lineTo(cx + r * 0.45f, cy)
+            tri.close()
+            canvas.drawPath(tri, paint)
+        }
+        // time label on the far end: "0:03 / 0:12" while playing, total otherwise
         paint.textSize = DocRender.audioLabelPx
-        val label = DocRender.audioLabel(durationMs)
+        paint.textAlign = Paint.Align.RIGHT
+        paint.color = DocRender.textPrimary
+        val label = if (playing) "${DocRender.clock(pos)} / ${DocRender.clock(durationMs)}"
+        else DocRender.clock(durationMs)
+        val pad = h * 0.30f
         val ty = cy - (paint.descent() + paint.ascent()) / 2f
-        canvas.drawText(label, cx + r + h * 0.25f, ty, paint)
+        val lw = paint.measureText("00:00 / 00:00")
+        val lx = x + w - pad
+        canvas.drawText("\u200E$label\u200E", lx, ty, paint)
+        paint.textAlign = Paint.Align.LEFT
+        // waveform between the button and the label
+        val bx0 = cx + r + h * 0.25f
+        val bx1 = lx - lw - h * 0.15f
+        if (bx1 - bx0 > h) {
+            val peaks = DocRender.peaksFor(path)
+            if (peaks == null) DocRender.onPeaksNeeded?.invoke(path)
+            val n = peaks?.size ?: 40
+            val slot = (bx1 - bx0) / n
+            val bar = (slot * 0.55f).coerceAtLeast(2f)
+            val maxH = h * 0.62f
+            val frac = if (durationMs > 0) pos.toFloat() / durationMs else 0f
+            paint.style = Paint.Style.FILL
+            for (i in 0 until n) {
+                val v = peaks?.get(i) ?: 0.12f
+                val bh = (maxH * v).coerceAtLeast(bar)
+                val bx = bx0 + slot * i + (slot - bar) / 2f
+                paint.color = if (playing && (i + 0.5f) / n <= frac) DocRender.accent else DocRender.textFaint
+                canvas.drawRoundRect(RectF(bx, cy - bh / 2f, bx + bar, cy + bh / 2f), bar / 2f, bar / 2f, paint)
+            }
+        }
     }
 }

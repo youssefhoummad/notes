@@ -406,10 +406,31 @@ class SurfaceEditorActivity : BaseActivity() {
     private fun togglePlay(sp: AudioAttachSpan) {
         if (audio.isPlaying) {
             val same = playingPath == sp.path
-            audio.stopPlayer(); playingPath = null
+            audio.stopPlayer(); markPlaying(null)
             if (same) return
         }
-        if (audio.play(sp.path) { playingPath = null }) playingPath = sp.path
+        if (audio.play(sp.path) { markPlaying(null) }) markPlaying(sp.path)
+    }
+
+    private val tickHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            if (playingPath == null) return
+            surface.invalidate() // redraws the seconds and the waveform progress
+            tickHandler.postDelayed(this, 200)
+        }
+    }
+
+    /** Playing clip changed: tell the renderer and drive the seconds counter. */
+    private fun markPlaying(path: String?) {
+        playingPath = path
+        DocRender.playingPath = path
+        DocRender.playbackPositionMs = {
+            try { audio.player?.currentPosition?.toLong() ?: 0L } catch (_: Exception) { 0L }
+        }
+        tickHandler.removeCallbacks(tick)
+        if (path != null) tickHandler.post(tick)
+        surface.invalidate()
     }
 
     // ---------- paste ----------
@@ -547,12 +568,14 @@ class SurfaceEditorActivity : BaseActivity() {
         super.onPause()
         if (audio.isRecording) stopRecording()
         audio.stopPlayer()
+        markPlaying(null)
         saveSync()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         audio.stopPlayer()
+        markPlaying(null)
         audio.releaseRecorder()
     }
 

@@ -56,6 +56,9 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         textDirection = TEXT_DIRECTION_FIRST_STRONG
         gravity = android.view.Gravity.TOP or android.view.Gravity.START
         DocRender.onBitmapNeeded = { path -> loadBitmap(path) }
+        DocRender.onPeaksNeeded = { path -> loadPeaks(path) }
+        // comfortable line spacing, like the block editor's text blocks
+        setLineSpacing(0f, 1.55f)
 
         addTextChangedListener(object : android.text.TextWatcher {
             private var nlPos = -1
@@ -82,6 +85,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
                     }
                     DocEditing.ensureTerminator(s)
                     renumberLists()
+                    ensureGapSpan(s)
                 } finally {
                     applying = false
                 }
@@ -114,6 +118,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
             caret = block(t)
             DocEditing.ensureTerminator(t)
             renumberLists()
+            ensureGapSpan(t)
         } finally {
             applying = was
         }
@@ -180,6 +185,15 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         setText(DocConverter.toDoc(blocks), BufferType.SPANNABLE)
         text?.let { LinkSpans.apply(it) }
         renumberLists()
+        text?.let { ensureGapSpan(it) }
+    }
+
+    /** Keep exactly one whole-document ParaGapSpan (the space after blocks). */
+    internal fun ensureGapSpan(t: android.text.Editable) {
+        val have = t.getSpans(0, t.length, ParaGapSpan::class.java)
+        if (have.size == 1 && t.getSpanStart(have[0]) == 0 && t.getSpanEnd(have[0]) == t.length) return
+        have.forEach { t.removeSpan(it) }
+        t.setSpan(ParaGapSpan(), 0, t.length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
     }
 
     /** Current content as blocks (saved format unchanged). */
@@ -208,12 +222,37 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         }
     }
 
+    private val inFlight = java.util.Collections.synchronizedSet(HashSet<String>())
+    private val failures = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
     private fun loadBitmap(path: String) {
         if (DocRender.bitmap(path) != null) return
+        if ((failures[path] ?: 0) >= 3) return
+        if (!inFlight.add(path)) return // one decode per image, not one per draw
         io.launch {
-            val bmp = DocRender.decodeBlocking(context, path) ?: return@launch
-            DocRender.putBitmap(path, bmp)
-            withContext(Dispatchers.Main) { requestLayout(); invalidate() }
+            var bmp: android.graphics.Bitmap? = null
+            try { bmp = DocRender.decodeBlocking(context, path) } catch (_: Throwable) {}
+            if (bmp != null) DocRender.putBitmap(path, bmp)
+            else failures[path] = (failures[path] ?: 0) + 1
+            inFlight.remove(path)
+            // layout height comes from the file header, so a redraw is enough
+            withContext(Dispatchers.Main) { invalidate() }
+        }
+    }
+
+    private val peaksInFlight = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    private fun loadPeaks(path: String) {
+        if (DocRender.peaksFor(path) != null) return
+        if (!peaksInFlight.add(path)) return
+        io.launch {
+            val f = com.temzit.notes.MediaFiles.file(context, path)
+            val p = if (f.exists()) AudioWave.compute(f.absolutePath) else null
+            // a clip that cannot be decoded keeps flat bars (empty marker is not stored)
+            if (p != null) {
+                DocRender.putPeaks(path, p)
+                withContext(Dispatchers.Main) { invalidate() }
+            }
         }
     }
 
@@ -226,6 +265,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         if (DocRender.onBitmapNeeded != null) DocRender.onBitmapNeeded = null
+        DocRender.onPeaksNeeded = null
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

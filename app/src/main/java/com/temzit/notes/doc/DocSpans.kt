@@ -62,7 +62,9 @@ class QuoteSpan : LeadingMarginSpan {
         p.style = Paint.Style.FILL
         val x0 = if (dir >= 0) x.toFloat() else (x - bw).toFloat()
         var bar = bottom
-        if (lineEnd > lineStart && lineEnd <= text.length && text[lineEnd - 1] == '\n') {
+        // Layout passes the VISIBLE line end (without the newline), so ask the layout for the real end
+        val realEnd = try { layout.getLineEnd(layout.getLineForOffset(lineStart)) } catch (e: Exception) { lineEnd }
+        if (realEnd > lineStart && realEnd <= text.length && text[realEnd - 1] == '\n') {
             // last line: stop right under the text (baseline + descent), not at the line box
             // that also holds the line spacing and the space after the block
             bar = (baseline + p.descent()).toInt().coerceIn(top + 1, bottom)

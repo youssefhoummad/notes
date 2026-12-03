@@ -186,8 +186,8 @@ class SurfacePolishTest {
             override fun drawRoundRect(r: android.graphics.RectF, rx: Float, ry: Float, p: Paint) { calls += r.bottom.toInt() }
         }
         val lay = layoutOf(v, t)
-        qs.drawLeadingMargin(c, Paint().apply { textSize = 20f }, 10, 1, 0, 30, 60, t, 0, 7, true, lay)  // "quoted\n"
-        qs.drawLeadingMargin(c, Paint().apply { textSize = 20f }, 10, 1, 60, 90, 120, t, 7, 8, false, lay) // blank last line
+        qs.drawLeadingMargin(c, Paint().apply { textSize = 20f }, 10, 1, 0, 30, 60, t, 0, 6, true, lay)  // "quoted" (framework passes the visible end, no newline)
+        qs.drawLeadingMargin(c, Paint().apply { textSize = 20f }, 10, 1, 60, 90, 120, t, 7, 7, false, lay) // blank last line
         assertEquals(1, calls.size)
         assertTrue("bar of the text line ends under the text, not at the line box", calls[0] < 60)
     }

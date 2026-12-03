@@ -37,7 +37,7 @@ abstract class ShotBase(private val tag: String) {
         val s = Robolectric.buildActivity(SettingsActivity::class.java).create().start().resume().visible().get()
         snap(s, "$lang-settings")
         val id = Db.get(TestKit.app).listNotes(null).first().id
-        val e = Robolectric.buildActivity(EditorActivity::class.java, Intent(TestKit.app, EditorActivity::class.java).putExtra("note_id", id)).create().start().resume().visible().get()
+        val e = Robolectric.buildActivity(SurfaceEditorActivity::class.java, Intent(TestKit.app, SurfaceEditorActivity::class.java).putExtra("note_id", id)).create().start().resume().visible().get()
         snap(e, "$lang-editor")
         for (i in 0..3) {
             val w = Robolectric.buildActivity(WelcomeActivity::class.java).create().start().resume().visible().get()

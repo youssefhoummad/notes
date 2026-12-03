@@ -18,13 +18,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class CopyNoteTest {
 
-    private lateinit var act: EditorActivity
+    private lateinit var act: SurfaceEditorActivity
 
     @Before
     fun setUp() {
         val ctx = RuntimeEnvironment.getApplication()
         ctx.deleteDatabase("notes3.db")
-        val ctrl = Robolectric.buildActivity(EditorActivity::class.java, Intent(ctx, EditorActivity::class.java)).setup()
+        val ctrl = Robolectric.buildActivity(SurfaceEditorActivity::class.java, Intent(ctx, SurfaceEditorActivity::class.java)).setup()
         act = ctrl.get()
         val deadline = System.currentTimeMillis() + 8000
         while (System.currentTimeMillis() < deadline) {

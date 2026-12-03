@@ -41,7 +41,7 @@ class PhoneLayoutTest {
 
     @Test fun everyActivityLocksPortraitOnPhone() {
         TestKit.reset()
-        for (c in listOf(SettingsActivity::class.java, CategoriesActivity::class.java, BinActivity::class.java, EditorActivity::class.java, WelcomeActivity::class.java)) {
+        for (c in listOf(SettingsActivity::class.java, CategoriesActivity::class.java, BinActivity::class.java, SurfaceEditorActivity::class.java, WelcomeActivity::class.java)) {
             val a = Robolectric.buildActivity(c).create().get()
             assertEquals(c.simpleName, ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, a.requestedOrientation)
         }
@@ -74,7 +74,7 @@ class TabletPortraitTest {
         val dm = s.resources.displayMetrics
         val pad = s.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0).paddingStart
         assertEquals(((800 - 640) / 2f * dm.density).toInt(), pad)
-        val e = Robolectric.buildActivity(EditorActivity::class.java).create().get()
+        val e = Robolectric.buildActivity(SurfaceEditorActivity::class.java).create().get()
         val pe = e.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0).paddingStart
         assertEquals(((800 - 720) / 2f * dm.density).toInt(), pe)
     }
@@ -102,7 +102,7 @@ class TabletLandscapeTest {
 
     @Test fun rotatingDoesNotRecreateAndKeepsUnsavedEditorText() {
         TestKit.reset()
-        val c = Robolectric.buildActivity(EditorActivity::class.java).create().start().resume()
+        val c = Robolectric.buildActivity(SurfaceEditorActivity::class.java).create().start().resume()
         val a = c.get()
         a.findViewById<EditText>(R.id.editTitle).setText("unsaved draft text")
         val cfg = Configuration(a.resources.configuration)

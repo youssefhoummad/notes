@@ -53,8 +53,7 @@ import kotlinx.coroutines.withContext
  * (SingleSurfaceEditText), so the system's own selection handles and menu
  * work across headings, lists and attachments. The saved block format and
  * Markdown import/export are unchanged (DocConverter converts on load/save).
- * Opened from MainActivity only when the experimental switch in Settings is on;
- * the block editor (EditorActivity) stays the default.
+ * This is the note editor (opened from MainActivity).
  */
 class SurfaceEditorActivity : BaseActivity() {
     override val contentMaxDp = 720

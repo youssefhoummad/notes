@@ -32,64 +32,17 @@ class PasteEditText @JvmOverloads constructor(
     /** Return true when the content URI was handled (e.g. imported as image). */
     var onPasteUri: ((uri: android.net.Uri) -> Boolean)? = null
 
-    /** Selection that can span blocks (Select All and the "extend" menu item). */
-    var cross: CrossSelection? = null
-
     init {
-        // Every long-press / double-tap selection becomes the note-wide selection
-        // (own handles that can cross blocks). Refusing the native action mode
-        // also stops the native handles, which are stuck inside this one field.
+        // keep the system's own selection mode (handles and toolbar) untouched
         setCustomSelectionActionModeCallback(object : android.view.ActionMode.Callback {
-            override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean {
-                val c = cross ?: return true
-                // Refusing the mode here (return false) makes Android drop the whole
-                // selection, so a long press did nothing. Let it start, then swap it
-                // for the note-wide selection on the next frame.
-                adoptSelection(mode)
-                return true
-            }
+            override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean = true
             override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu) = false
             override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem) = false
             override fun onDestroyActionMode(mode: android.view.ActionMode) {}
         })
     }
 
-    /** A long press that selected a word: adopt it even when the system never
-     *  starts its selection action mode. */
-    override fun performLongClick(x: Float, y: Float): Boolean {
-        val r = super.performLongClick(x, y)
-        adoptSelection(null)
-        return r
-    }
-
-    override fun performLongClick(): Boolean {
-        val r = super.performLongClick()
-        adoptSelection(null)
-        return r
-    }
-
-    private fun adoptSelection(mode: android.view.ActionMode?) {
-        val c = cross ?: return
-        val s = minOf(selectionStart, selectionEnd)
-        val e = maxOf(selectionStart, selectionEnd)
-        if (e <= s) return
-        post {
-            if (c.active && c.coversOnly(this, s, e)) return@post
-            try { mode?.finish() } catch (_: Exception) {}
-            c.extendFrom(this, s, e)
-        }
-    }
-
-    override fun onSelectionChanged(selStart: Int, selEnd: Int) {
-        super.onSelectionChanged(selStart, selEnd)
-        cross?.onFieldSelection(this)
-    }
-
     override fun onTextContextMenuItem(id: Int): Boolean {
-        if (id == android.R.id.selectAll) {
-            val c = cross
-            if (c != null) { c.selectAll(); return true }
-        }
         if (id == android.R.id.paste || id == android.R.id.pasteAsPlainText) {
             if (onPasteText?.invoke(null) == true) return true
         }

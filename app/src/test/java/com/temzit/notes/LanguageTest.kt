@@ -149,7 +149,7 @@ class LanguageTest {
     @Test fun editorFollowsUiDirection() {
         for ((lang, dir) in listOf(Lang.AR to View.LAYOUT_DIRECTION_RTL, Lang.EN to View.LAYOUT_DIRECTION_LTR)) {
             TestKit.reset(lang)
-            val a = Robolectric.buildActivity(EditorActivity::class.java).create().get()
+            val a = Robolectric.buildActivity(SurfaceEditorActivity::class.java).create().get()
             assertNotNull(a.findViewById<View>(R.id.editTitle))
             assertEquals(lang, dir, a.resources.configuration.layoutDirection)
         }

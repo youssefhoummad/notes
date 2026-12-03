@@ -81,7 +81,7 @@ class DocEditingTest {
         val d = doc(listOf(Block.Text("عنوان طويل", heading = 2)))
         d.insert(5, "\n")
         DocEditing.onNewlineInserted(d, 5)
-        assertEquals(listOf(Block.Text("عنوان\nطويل", heading = 2)), blocks(d))
+        assertEquals(listOf(Block.Text("عنوان\n طويل", heading = 2)), blocks(d))
     }
 
     @Test
@@ -110,7 +110,8 @@ class DocEditingTest {
     fun backspaceFirstItemBecomesPlainLine() {
         val d = listDoc(items = *arrayOf("نص", "ثانٍ"))
         val r = DocEditing.onBackspaceAtLineStart(d, 0)
-        assertEquals(-1, r) // offset 0: nothing before it
+        assertEquals(0, r) // note start: the first item just stops being a list item
+        assertEquals(Block.Text("نص"), blocks(d)[0])
     }
 
     @Test

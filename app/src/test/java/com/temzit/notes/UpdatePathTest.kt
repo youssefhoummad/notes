@@ -42,10 +42,13 @@ class UpdatePathTest {
         Block.Audio("rec_1.m4a", 65000),
         Block.Text("خاتمة English mixed 123"))
 
+    private lateinit var ctrl: org.robolectric.android.controller.ActivityController<SurfaceEditorActivity>
+
     private fun open(id: Long): SurfaceEditorActivity {
         val ctx = TestKit.app
-        val act = Robolectric.buildActivity(SurfaceEditorActivity::class.java,
-            Intent(ctx, SurfaceEditorActivity::class.java).putExtra("note_id", id)).setup().get()
+        ctrl = Robolectric.buildActivity(SurfaceEditorActivity::class.java,
+            Intent(ctx, SurfaceEditorActivity::class.java).putExtra("note_id", id)).setup()
+        val act = ctrl.get()
         val deadline = System.currentTimeMillis() + 8000
         while (System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
@@ -70,7 +73,7 @@ class UpdatePathTest {
         act.syncNote()
         assertEquals("blocks after opening", beforeJson, act.note.blocksJson())
 
-        act.onPause()                 // the editor saves on pause, like leaving the note
+        ctrl.pause()                 // the editor saves on pause, like leaving the note
         TestKit.settle(800)
         val after = Db.get(TestKit.app).noteById(id)!!
         assertEquals("stored blocks after saving", beforeJson, after.blocksJson())
@@ -90,7 +93,7 @@ class UpdatePathTest {
         val id = db.insertNote(n)
         val before = db.noteById(id)!!.blocksJson()
         val act = open(id)
-        act.onPause(); TestKit.settle(800)
+        ctrl.pause(); TestKit.settle(800)
         val after = Db.get(TestKit.app).noteById(id)!!
         assertEquals(before, after.blocksJson())
         assertEquals(Note.TYPE_TASK, after.type)

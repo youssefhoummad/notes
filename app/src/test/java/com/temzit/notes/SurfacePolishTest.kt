@@ -25,7 +25,7 @@ class SurfacePolishTest {
 
     private fun view(vararg b: Block): SingleSurfaceEditText {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
-        val v = SingleSurfaceEditText(android.view.ContextThemeWrapper(ctx, R.style.Theme_Notes))
+        val v = SingleSurfaceEditText(android.view.ContextThemeWrapper(ctx, R.style.Theme_Notes3))
         v.bindRender(0)
         v.setBlocks(b.toList())
         v.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
@@ -48,7 +48,7 @@ class SurfacePolishTest {
 
     @Test fun spaceAfterBlockAndSmallerInsideList() {
         val v = view(Block.Text("one"),
-            Block.Checklist(mutableListOf(CheckItem("a"), CheckItem("b")), Block.Checklist.KIND_BULLET),
+            Block.Checklist(mutableListOf(CheckItem("a", false), CheckItem("b", false)), Block.Checklist.KIND_BULLET),
             Block.Text("two"))
         val t = v.text!!
         val withGap = (0 until v.layout.lineCount).map { lineH(v, it) }

@@ -173,4 +173,22 @@ class SurfacePolishTest {
         assertEquals(1, taps)
         assertFalse("tapping the row must not focus the editor (keyboard)", v.isFocused)
     }
+
+    @Test fun quoteBarSkipsTrailingBlankLine() {
+        val v = view(Block.Text("quoted", quote = true), Block.Text("next"))
+        val t = android.text.SpannableStringBuilder(v.text!!)
+        // text "quoted\n" + "next\n"; make the quote own a blank last line: "quoted\n\n"
+        t.insert(7, "\n")
+        val qs = t.getSpans(0, t.length, com.temzit.notes.doc.QuoteSpan::class.java)[0]
+        t.removeSpan(qs); t.setSpan(qs, 0, 8, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        val calls = mutableListOf<Int>()
+        val c = object : Canvas(Bitmap.createBitmap(300, 100, Bitmap.Config.ARGB_8888)) {
+            override fun drawRoundRect(r: android.graphics.RectF, rx: Float, ry: Float, p: Paint) { calls += r.bottom.toInt() }
+        }
+        val lay = layoutOf(v, t)
+        qs.drawLeadingMargin(c, Paint().apply { textSize = 20f }, 10, 1, 0, 30, 60, t, 0, 7, true, lay)  // "quoted\n"
+        qs.drawLeadingMargin(c, Paint().apply { textSize = 20f }, 10, 1, 60, 90, 120, t, 7, 8, false, lay) // blank last line
+        assertEquals(1, calls.size)
+        assertTrue("bar of the text line ends under the text, not at the line box", calls[0] < 60)
+    }
 }

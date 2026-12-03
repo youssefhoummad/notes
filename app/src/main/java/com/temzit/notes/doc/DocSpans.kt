@@ -50,6 +50,12 @@ class QuoteSpan : LeadingMarginSpan {
         text: CharSequence, lineStart: Int, lineEnd: Int,
         first: Boolean, layout: android.text.Layout
     ) {
+        // a blank line that only ends a quote (it follows quoted text and nothing
+        // quoted comes after it) draws no bar: the bar ends under the last text
+        if (text is Spanned && lineStart > 0 && (lineEnd - lineStart <= 1) &&
+            (lineEnd <= lineStart || text[lineStart] == '\n') &&
+            text.getSpans(lineStart - 1, lineStart, QuoteSpan::class.java).isNotEmpty() &&
+            (lineEnd >= text.length || text.getSpans(lineEnd, lineEnd + 1, QuoteSpan::class.java).isEmpty())) return
         val old = p.color
         val bw = DocRender.quoteBarPx
         p.color = DocRender.quoteBarColor

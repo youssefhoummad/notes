@@ -40,18 +40,44 @@ class NotesAdapter(
 
     fun clearSelection() {
         if (!selecting && selected.isEmpty()) return
+        val was = selected.toList()
         selecting = false
         selected.clear()
-        notifyDataSetChanged()
+        was.forEach { notifyCardSelection(it) }
         onSelectionChange(0)
     }
 
     private fun toggle(n: Note) {
         if (!selected.add(n.id)) selected.remove(n.id)
         if (selected.isEmpty()) selecting = false
-        notifyDataSetChanged()
+        notifyCardSelection(n.id)
         onSelectionChange(selected.size)
     }
+
+    /** Only the outline of that one card changes; nothing is rebound, so no image is
+     *  reloaded and no card changes height (a full rebind made the grid jump). */
+    private fun notifyCardSelection(id: Long) {
+        val i = items.indexOfFirst { it.id == id }
+        if (i >= 0) notifyItemChanged(i, PAYLOAD_SELECTION)
+    }
+
+    override fun onAttachedToRecyclerView(rv: RecyclerView) {
+        super.onAttachedToRecyclerView(rv)
+        // no cross-fade when a card's outline changes
+        (rv.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
+    }
+
+    private fun applySelection(h: VH, n: Note) {
+        val card = h.itemView as MaterialCardView
+        if (selecting && selected.contains(n.id)) {
+            card.strokeColor = Accent.current(h.itemView.context)
+            card.strokeWidth = (2f * h.itemView.resources.displayMetrics.density).toInt()
+        } else {
+            card.strokeWidth = 0
+        }
+    }
+
+    companion object { private const val PAYLOAD_SELECTION = "selection" }
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val image: ImageView = v.findViewById(R.id.cardImage)
@@ -64,6 +90,14 @@ class NotesAdapter(
         VH(LayoutInflater.from(parent.context).inflate(R.layout.item_note_card, parent, false))
 
     override fun getItemCount(): Int = items.size
+
+    override fun onBindViewHolder(h: VH, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it == PAYLOAD_SELECTION }) {
+            applySelection(h, items[position])
+            return
+        }
+        super.onBindViewHolder(h, position, payloads)
+    }
 
     override fun onBindViewHolder(h: VH, position: Int) {
         val n = items[position]
@@ -100,12 +134,7 @@ class NotesAdapter(
         h.title.setTextColor(ThemeColors.textPrimary(h.itemView.context, n.theme))
         h.preview.setTextColor(ThemeColors.textSecondary(h.itemView.context, n.theme))
         h.date.setTextColor(ThemeColors.textFaint(h.itemView.context, n.theme))
-        if (selecting && selected.contains(n.id)) {
-            card.strokeColor = Accent.current(h.itemView.context)
-            card.strokeWidth = (2f * h.itemView.resources.displayMetrics.density).toInt()
-        } else {
-            card.strokeWidth = 0
-        }
+        applySelection(h, n)
 
         val img = n.firstImage()
         if (img != null) {
@@ -128,7 +157,7 @@ class NotesAdapter(
             if (!selecting) {
                 selecting = true
                 selected.add(n.id)
-                notifyDataSetChanged()
+                notifyCardSelection(n.id)
                 onSelectionChange(selected.size)
             }
             true

@@ -72,4 +72,35 @@ class SurfaceShotTest {
         val dir = File("build/shots").also { it.mkdirs() }
         File(dir, "surface-ar.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 90, it) }
     }
+
+    @Test
+    fun multiLineQuote() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        val app = TestKit.app
+        val v = SingleSurfaceEditText(app)
+        v.bindRender(0)
+        val dm = app.resources.displayMetrics
+        val w = dm.widthPixels
+        DocRender.contentWidthPx = w - 2 * (16 * dm.density).toInt()
+        v.setPadding((16 * dm.density).toInt(), (8 * dm.density).toInt(), (16 * dm.density).toInt(), 0)
+        v.setBlocks(listOf(
+            Block.Text("نص قبل الاقتباس"),
+            Block.Text("بعض النصوص مقصوصة (حدود... -\u00BB حدود وتظليل)", quote = true),
+            Block.Text("ولكن الاقتباس متعدد الأسطر ولو بعده نص وهذا السطر طويل بما يكفي ليلتف على أكثر من سطر واحد داخل الاقتباس", quote = true),
+            Block.Text("سطر قصير ثالث", quote = true),
+            Block.Text("نص بعد الاقتباس"),
+            Block.Text("اقتباس من سطر واحد", quote = true),
+            Block.Text("نص أخير")))
+        v.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val h = v.measuredHeight.coerceAtLeast(1)
+        v.layout(0, 0, w, h)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawColor(Color.WHITE)
+        v.draw(c)
+        val dir = File("build/shots").also { it.mkdirs() }
+        File(dir, "quote-multi.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 90, it) }
+    }
 }

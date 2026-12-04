@@ -50,26 +50,36 @@ class QuoteSpan : LeadingMarginSpan {
         text: CharSequence, lineStart: Int, lineEnd: Int,
         first: Boolean, layout: android.text.Layout
     ) {
+        val sp = text as? Spanned
+        fun quoteAt(i: Int) = sp != null && i >= 0 && i < text.length &&
+            sp.getSpans(i, i + 1, QuoteSpan::class.java).isNotEmpty()
         // a blank line that only ends a quote (it follows quoted text and nothing
         // quoted comes after it) draws no bar: the bar ends under the last text
-        if (text is Spanned && lineStart > 0 && (lineEnd - lineStart <= 1) &&
+        if (sp != null && lineStart > 0 && (lineEnd - lineStart <= 1) &&
             (lineEnd <= lineStart || text[lineStart] == '\n') &&
-            text.getSpans(lineStart - 1, lineStart, QuoteSpan::class.java).isNotEmpty() &&
-            (lineStart + 1 >= text.length || text.getSpans(lineStart + 1, lineStart + 2, QuoteSpan::class.java).isEmpty())) return
+            quoteAt(lineStart - 1) && !quoteAt(lineStart + 1)) return
         val old = p.color
         val bw = DocRender.quoteBarPx
         p.color = DocRender.quoteBarColor
         p.style = Paint.Style.FILL
         val x0 = if (dir >= 0) x.toFloat() else (x - bw).toFloat()
-        var bar = bottom
         // Layout passes the VISIBLE line end (without the newline), so ask the layout for the real end
         val realEnd = try { layout.getLineEnd(layout.getLineForOffset(lineStart)) } catch (e: Exception) { lineEnd }
-        if (realEnd > lineStart && realEnd <= text.length && text[realEnd - 1] == '\n') {
-            // last line: stop right under the text (baseline + descent), not at the line box
-            // that also holds the line spacing and the space after the block
+        // one continuous bar: this line continues the bar above / below when the
+        // neighbouring line is quoted too (a trailing blank quote line draws nothing)
+        val contAbove = lineStart > 0 && quoteAt(lineStart - 1)
+        val nextIsTrailingBlank = realEnd < text.length && text[realEnd] == '\n' && !quoteAt(realEnd + 1)
+        val contBelow = realEnd < text.length && quoteAt(realEnd) && !nextIsTrailingBlank
+        var bar = bottom
+        if (!contBelow && realEnd > lineStart && realEnd <= text.length && text[realEnd - 1] == '\n') {
+            // last line of the quote: stop right under the text (baseline + descent), not at the
+            // line box that also holds the line spacing and the space after the block
             bar = (baseline + p.descent()).toInt().coerceIn(top + 1, bottom)
         }
         c.drawRoundRect(RectF(x0, top.toFloat(), x0 + bw, bar.toFloat()), bw / 2f, bw / 2f, p)
+        // squared joins so the rounded ends of neighbouring lines leave no notch
+        if (contAbove) c.drawRect(RectF(x0, top.toFloat(), x0 + bw, minOf(top + bw, bar).toFloat()), p)
+        if (contBelow) c.drawRect(RectF(x0, maxOf(bar - bw, top).toFloat(), x0 + bw, bar.toFloat()), p)
         p.color = old
     }
 }

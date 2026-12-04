@@ -191,4 +191,26 @@ class SurfacePolishTest {
         assertEquals(1, calls.size)
         assertTrue("bar of the text line ends under the text, not at the line box", calls[0] < 60)
     }
+
+    @Test fun multiLineQuoteBarIsContinuous() {
+        val v = view(Block.Text("first", quote = true), Block.Text("second", quote = true), Block.Text("after"))
+        val t = android.text.SpannableStringBuilder(v.text!!)
+        val rr = mutableListOf<List<Int>>()
+        val rects = mutableListOf<List<Int>>()
+        val c = object : Canvas(Bitmap.createBitmap(300, 100, Bitmap.Config.ARGB_8888)) {
+            override fun drawRoundRect(r: android.graphics.RectF, rx: Float, ry: Float, p: Paint) { rr += listOf(r.top.toInt(), r.bottom.toInt()) }
+            override fun drawRect(r: android.graphics.RectF, p: Paint) { rects += listOf(r.top.toInt(), r.bottom.toInt()) }
+        }
+        val lay = layoutOf(v, t)
+        val qs = t.getSpans(0, t.length, com.temzit.notes.doc.QuoteSpan::class.java)
+        val pt = Paint().apply { textSize = 20f }
+        // "first\n" then "second\n"; framework passes the visible ends (no newline)
+        qs[0].drawLeadingMargin(c, pt, 10, 1, 0, 30, 60, t, 0, 5, true, lay)
+        assertEquals("first quote line runs to the line bottom, no gap", 60, rr[0][1])
+        assertTrue("its lower end is squared to join the next line", rects.any { it[1] == 60 })
+        rr.clear(); rects.clear()
+        qs[1].drawLeadingMargin(c, pt, 10, 1, 60, 90, 120, t, 6, 12, true, lay)
+        assertTrue("last line ends under the text", rr[0][1] < 120)
+        assertTrue("its upper end is squared to join the line above", rects.any { it[0] == 60 })
+    }
 }

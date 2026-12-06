@@ -131,6 +131,8 @@ class SurfaceEditorActivity : BaseActivity() {
                 findViewById<View>(R.id.toolbarDivider).visibility = View.GONE
                 findViewById<View>(R.id.btnMore).visibility = View.GONE
                 findViewById<View>(R.id.btnDeleteTask).visibility = View.VISIBLE
+                // his rule: in a task, completed items sink to the bottom
+                surface.moveCheckedToBottom = true
             }
             applyTheme()
             restoring = true

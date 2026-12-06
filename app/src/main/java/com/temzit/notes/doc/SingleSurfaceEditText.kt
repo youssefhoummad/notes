@@ -170,6 +170,22 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         }
     }
 
+    /** Task notes: a checked item sinks below the unchecked ones (and back up
+     *  when unchecked). Set by the host for TYPE_TASK notes. */
+    var moveCheckedToBottom: Boolean = false
+
+    /** Checkbox tap on the line starting at [lineStart]: flip its state; on
+     *  task notes the item then moves so completed items sit at the bottom. */
+    internal fun toggleCheck(sp: ListSpan, lineStart: Int) {
+        sp.done = !sp.done
+        if (moveCheckedToBottom) {
+            edit { doc -> DocEditing.sinkCheckedLine(doc, lineStart) }
+        } else {
+            redrawSpan(sp)
+        }
+        onToggled?.invoke()
+    }
+
     /** (Re)bind all render metrics from settings + note theme. */
     fun bindRender(noteTheme: Int) {
         theme = noteTheme
@@ -377,9 +393,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
                     val inMargin = if (rtl) event.x >= layout.getLineRight(line)
                     else event.x <= layout.getLineLeft(line)
                     if (inMargin) {
-                        sp.done = !sp.done
-                        redrawSpan(sp)
-                        onToggled?.invoke()
+                        toggleCheck(sp, lineStart)
                         return true
                     }
                 }

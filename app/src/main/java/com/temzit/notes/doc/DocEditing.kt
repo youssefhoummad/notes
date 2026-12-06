@@ -453,6 +453,48 @@ object DocEditing {
         return if (run != null) setList(doc, run.first, run.second, kind) else setList(doc, s, e, kind)
     }
 
+    /**
+     * Move the checklist line starting at [ls] inside its same-kind run so
+     * unchecked items stay above checked ones: a line whose ListSpan is now
+     * done sinks to the bottom of the run; a line just unchecked rises back
+     * to just above the first done item. Task notes use this on every
+     * checkbox tap (his rule: completed items go down). No-op for non-check
+     * kinds and single-line runs. Returns the moved line's new start.
+     */
+    fun sinkCheckedLine(doc: Editable, ls: Int): Int {
+        val sp = listSpanAt(doc, ls, lineEnd(doc, ls)) ?: return ls
+        if (sp.kind != com.temzit.notes.Block.Checklist.KIND_CHECK) return ls
+        val run = listRun(doc, ls) ?: return ls
+        if (run.first == run.second) return ls
+        val done = sp.done
+        val a = ls
+        val z = spanEnd(doc, lineEnd(doc, ls))
+        // the slice carries the newline and every span of the line (ListSpan
+        // with its new state, inline styles, links)
+        val slice = android.text.SpannableString(doc.subSequence(a, z))
+        // target line start BEFORE the delete
+        val target: Int = if (done) {
+            spanEnd(doc, lineEnd(doc, run.second)) // below the whole run
+        } else {
+            var t = -1
+            var cur = run.first
+            while (cur <= run.second) {
+                if (cur != ls) {
+                    val other = listSpanAt(doc, cur, lineEnd(doc, cur))
+                    if (other != null && other.done) { t = cur; break }
+                }
+                val next = spanEnd(doc, lineEnd(doc, cur))
+                if (next <= cur) break
+                cur = next
+            }
+            if (t >= 0) t else spanEnd(doc, lineEnd(doc, run.second))
+        }
+        doc.delete(a, z)
+        val at = if (target > a) target - (z - a) else target
+        doc.insert(at, slice)
+        return at
+    }
+
     /** Move [pos] to a line boundary where a whole-line item can be inserted:
      *  returns the offset of a line start. A mid-line caret splits the line
      *  (both halves keep their styles); a caret at the end of a non-empty line

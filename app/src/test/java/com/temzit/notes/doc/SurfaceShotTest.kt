@@ -129,6 +129,47 @@ class SurfaceShotTest {
         File(dir, "task-after-enter.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 90, it) }
     }
 
+    /** Task rule: checking an item sinks it to the bottom of the list.
+     *  Renders before/after of checking the middle item of three. */
+    @Test
+    fun taskSinkChecked() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        val app = TestKit.app
+        val v = SingleSurfaceEditText(app)
+        v.bindRender(0)
+        v.moveCheckedToBottom = true
+        val dm = app.resources.displayMetrics
+        val w = dm.widthPixels
+        DocRender.contentWidthPx = w - 2 * (16 * dm.density).toInt()
+        v.setPadding((16 * dm.density).toInt(), (8 * dm.density).toInt(), (16 * dm.density).toInt(), 0)
+        v.setBlocks(listOf(
+            Block.Checklist(mutableListOf(
+                CheckItem("المهمة الأولى", false),
+                CheckItem("مهمة ثانية", false),
+                CheckItem("مهمة ثالثة", false)), Block.Checklist.KIND_CHECK)))
+        val dir = File("build/shots").also { it.mkdirs() }
+        fun render(name: String) {
+            v.measure(
+                View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            val h = v.measuredHeight.coerceAtLeast(1)
+            v.layout(0, 0, w, h)
+            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = Canvas(out)
+            c.drawColor(Color.WHITE)
+            v.draw(c)
+            File(dir, name).outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        }
+        render("task-sink-before.png")
+        // check the middle item through the real tap path
+        val s = v.text!!.toString()
+        val off = s.indexOf("ثانية")
+        val ls = s.lastIndexOf('\n', off - 1).let { if (it < 0) 0 else it + 1 }
+        val sp = v.text!!.getSpans(ls, ls + 1, ListSpan::class.java).first()
+        v.toggleCheck(sp, ls)
+        render("task-sink-after.png")
+    }
+
     @Test
     fun multiLineQuote() {
         TestKit.reset(Lang.AR, welcomeSeen = true)

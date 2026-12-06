@@ -130,7 +130,9 @@ class DocEditingTest {
         val d = listDoc(items = *arrayOf("أول", ""))
         val ls = 4 // empty item line start
         val r = DocEditing.onBackspaceAtLineStart(d, ls)
-        assertEquals(ls, r)
+        // his rule: the caret lands at the END of the previous row, so the
+        // next delete keeps eating that row's text
+        assertEquals(ls - 1, r)
         assertEquals(listOf(Block.Checklist(mutableListOf(CheckItem("أول", false)))), blocks(d))
     }
 

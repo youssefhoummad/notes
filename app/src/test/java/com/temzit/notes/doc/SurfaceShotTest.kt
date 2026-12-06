@@ -161,12 +161,14 @@ class SurfaceShotTest {
             File(dir, name).outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 90, it) }
         }
         render("task-sink-before.png")
-        // check the middle item through the real tap path
+        // check the middle item, then sink it (the tap path itself is covered
+        //  by CheckedSinkTest; here we only need the render)
         val s = v.text!!.toString()
         val off = s.indexOf("ثانية")
         val ls = s.lastIndexOf('\n', off - 1).let { if (it < 0) 0 else it + 1 }
         val sp = v.text!!.getSpans(ls, ls + 1, ListSpan::class.java).first()
-        v.toggleCheck(sp, ls)
+        sp.done = true
+        v.edit { doc -> DocEditing.sinkCheckedLine(doc, ls); null }
         render("task-sink-after.png")
     }
 

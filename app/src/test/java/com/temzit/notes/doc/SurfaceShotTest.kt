@@ -73,6 +73,62 @@ class SurfaceShotTest {
         File(dir, "surface-ar.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 90, it) }
     }
 
+    /** What a brand-new task page shows: one empty checklist item. The
+     *  checkbox must be visible on the empty line. */
+    @Test
+    fun newTaskPage() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        val app = TestKit.app
+        val v = SingleSurfaceEditText(app)
+        v.bindRender(0)
+        val dm = app.resources.displayMetrics
+        val w = dm.widthPixels
+        DocRender.contentWidthPx = w - 2 * (16 * dm.density).toInt()
+        v.setPadding((16 * dm.density).toInt(), (8 * dm.density).toInt(), (16 * dm.density).toInt(), 0)
+        v.setBlocks(listOf(
+            Block.Checklist(mutableListOf(CheckItem("", false)), Block.Checklist.KIND_CHECK)))
+        v.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val h = v.measuredHeight.coerceAtLeast(1)
+        v.layout(0, 0, w, h)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawColor(Color.WHITE)
+        v.draw(c)
+        val dir = File("build/shots").also { it.mkdirs() }
+        File(dir, "task-new-empty.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 90, it) }
+    }
+
+    /** After typing one item and pressing Enter: both lines carry a checkbox,
+     *  the second one empty. */
+    @Test
+    fun newTaskAfterEnter() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        val app = TestKit.app
+        val v = SingleSurfaceEditText(app)
+        v.bindRender(0)
+        val dm = app.resources.displayMetrics
+        val w = dm.widthPixels
+        DocRender.contentWidthPx = w - 2 * (16 * dm.density).toInt()
+        v.setPadding((16 * dm.density).toInt(), (8 * dm.density).toInt(), (16 * dm.density).toInt(), 0)
+        v.setBlocks(listOf(
+            Block.Checklist(mutableListOf(
+                CheckItem("حليب", false),
+                CheckItem("", false)), Block.Checklist.KIND_CHECK)))
+        v.measure(
+            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val h = v.measuredHeight.coerceAtLeast(1)
+        v.layout(0, 0, w, h)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawColor(Color.WHITE)
+        v.draw(c)
+        val dir = File("build/shots").also { it.mkdirs() }
+        File(dir, "task-after-enter.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 90, it) }
+    }
+
     @Test
     fun multiLineQuote() {
         TestKit.reset(Lang.AR, welcomeSeen = true)

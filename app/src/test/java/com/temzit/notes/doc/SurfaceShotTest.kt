@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.view.View
+import android.view.ViewGroup
 import com.temzit.notes.Block
 import com.temzit.notes.CheckItem
 import com.temzit.notes.Lang
@@ -140,6 +141,9 @@ class SurfaceShotTest {
         v.moveCheckedToBottom = true
         val dm = app.resources.displayMetrics
         val w = dm.widthPixels
+        // layout + span changes touch TextView.checkForResize, which needs
+        //  LayoutParams (a detached view has none)
+        v.layoutParams = ViewGroup.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT)
         DocRender.contentWidthPx = w - 2 * (16 * dm.density).toInt()
         v.setPadding((16 * dm.density).toInt(), (8 * dm.density).toInt(), (16 * dm.density).toInt(), 0)
         v.setBlocks(listOf(

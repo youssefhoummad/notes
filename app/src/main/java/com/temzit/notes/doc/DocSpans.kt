@@ -101,7 +101,8 @@ class ListSpan(val kind: Int, var done: Boolean) : LeadingMarginSpan.LeadingMarg
     }
 
     override fun getLeadingMarginLineCount(): Int = 1
-    override fun getLeadingMargin(first: Boolean): Int = if (first) DocRender.listMarginPx else 0
+    override fun getLeadingMargin(first: Boolean): Int = if (first)
+        (if (kind == com.temzit.notes.Block.Checklist.KIND_CHECK) DocRender.checkMarginPx else DocRender.listMarginPx) else 0
 
     override fun updateDrawState(p: TextPaint) {
         if (kind == com.temzit.notes.Block.Checklist.KIND_CHECK && done) {

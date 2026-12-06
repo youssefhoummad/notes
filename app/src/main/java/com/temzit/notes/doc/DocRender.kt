@@ -33,6 +33,7 @@ object DocRender {
     var quoteBarPx = 12
     var quoteMarginPx = 56
     var listMarginPx = 72
+    var checkMarginPx = 110
     var listGapPx = 24
     var bulletRadiusPx = 9f
     var checkBoxPx = 52
@@ -131,6 +132,10 @@ object DocRender {
         listGapPx = (10 * d).toInt()
         bulletRadiusPx = 2.6f * d
         checkBoxPx = (20 * d).toInt()
+        // checkbox lines need a wider margin: edge inset + box + text gap,
+        // so the box sits between the line edge and the text with air on both
+        // sides (a 28dp margin forces the box into the text)
+        checkMarginPx = listGapPx + checkBoxPx + listGapPx
         audioRowPx = (58 * d).toInt()
         blockGapPx = (10 * d).toInt()
         listItemGapPx = (3 * d).toInt()

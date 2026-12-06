@@ -121,6 +121,22 @@ class SurfaceRenderTest {
     }
 
     @Test
+    fun checkboxAddsWiderStartSideMarginThanBullet() {
+        lay(listOf(
+            Block.Text("Check line sample"),
+            Block.Checklist(mutableListOf(CheckItem("Check line sample", false)), Block.Checklist.KIND_CHECK)))
+        val l = v.layout
+        val s = v.text!!.toString()
+        val plainOff = s.indexOf("Check")
+        val itemOff = s.indexOf("Check", plainOff + 1)
+        // the text of a check line starts past edge inset + box + text gap,
+        // so the box never touches the text
+        assertEquals(DocRender.checkMarginPx.toFloat(),
+            l.getPrimaryHorizontal(itemOff) - l.getPrimaryHorizontal(plainOff), 1.5f)
+        assertTrue(DocRender.checkMarginPx >= DocRender.listGapPx + DocRender.checkBoxPx + DocRender.listGapPx)
+    }
+
+    @Test
     fun surfaceRoundTripsBackToBlocks() {
         // no adjacent attribute-equal text blocks (canonical form)
         val blocks = listOf(

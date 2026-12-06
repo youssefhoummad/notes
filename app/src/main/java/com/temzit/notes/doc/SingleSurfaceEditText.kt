@@ -183,7 +183,13 @@ class SingleSurfaceEditText @JvmOverloads constructor(
 
     /** Load blocks into the one editable surface. */
     fun setBlocks(blocks: List<Block>) {
-        setText(DocConverter.toDoc(blocks), BufferType.SPANNABLE)
+        // suspend the typing rules: a one-line document whose whole content is
+        // the terminator newline looks exactly like "Enter pressed on an empty
+        // item" to the watcher, which would strip a freshly loaded empty list
+        // item (the new-task page lost its checkbox this way)
+        val was = applying
+        applying = true
+        try { setText(DocConverter.toDoc(blocks), BufferType.SPANNABLE) } finally { applying = was }
         text?.let { LinkSpans.apply(it) }
         renumberLists()
         text?.let { ensureGapSpan(it) }

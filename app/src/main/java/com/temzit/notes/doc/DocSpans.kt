@@ -158,7 +158,11 @@ class ListSpan(val kind: Int, var done: Boolean) : LeadingMarginSpan.LeadingMarg
 
     private fun drawCheckbox(c: Canvas, p: Paint, x: Int, dir: Int, cy: Float) {
         val box = DocRender.checkBoxPx
-        val x0 = if (dir >= 0) x.toFloat() else (x - box).toFloat()
+        // keep the list gap between the box and the line edge (like the
+        // bullet): drawn flush at x, the trailing side of the box is eaten by
+        // the edge clip on device
+        val gap = DocRender.listGapPx
+        val x0 = if (dir >= 0) (x + gap).toFloat() else (x - gap - box).toFloat()
         val y0 = cy - box / 2f
         val rect = RectF(x0, y0, x0 + box, y0 + box)
         if (done) {

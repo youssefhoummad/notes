@@ -368,7 +368,9 @@ object DocEditing {
             val prevLe = lineEnd(doc, ls - 1)
             val prevList = listSpanAt(doc, prevLs, prevLe)
             if (le == ls) {
-                // empty item: delete the whole line
+                // empty item: delete the whole line; drop its span first so
+                // no zero-length leftover sticks to the next line
+                removeSpans(doc, ListSpan::class.java, ls, spanEnd(doc, le))
                 doc.delete(ls, spanEnd(doc, le))
                 return ls.coerceAtMost(doc.length)
             }

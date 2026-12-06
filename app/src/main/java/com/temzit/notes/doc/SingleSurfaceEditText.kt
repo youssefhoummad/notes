@@ -224,9 +224,15 @@ class SingleSurfaceEditText @JvmOverloads constructor(
     fun toBlocks(): MutableList<Block> =
         text?.let { DocConverter.toBlocks(it) } ?: mutableListOf()
 
-    /** Assign 1-based numbers to KIND_NUMBER list lines. */
+    /** Assign 1-based numbers to KIND_NUMBER list lines. Also sweeps
+     *  zero-length list spans: deleting a row (any path) can shrink its span
+     *  to nothing, and the leftover sticks to the next line's start and
+     *  draws a ghost checkbox there. */
     fun renumberLists() {
         val t = text ?: return
+        t.getSpans(0, t.length, ListSpan::class.java)
+            .filter { t.getSpanStart(it) == t.getSpanEnd(it) }
+            .forEach { t.removeSpan(it) }
         val s = t.toString()
         var lineStart = 0
         var run = 0 // consecutive KIND_NUMBER lines so far

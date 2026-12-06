@@ -105,8 +105,9 @@ class GhostBoxTest {
         load(listOf("أ" to false, "" to false))
         // type into the trailing empty item, like the keyboard does
         val s = v.text!!.toString()
-        v.setSelection(s.length)
-        v.text!!.insert(s.length, "x")
+        val addRow = s.lastIndexOf('\n', s.length - 2) + 1
+        v.setSelection(addRow)
+        v.text!!.insert(addRow, "x")
         assertAtMostOneBoxPerLine()
         val line = lineSpans().first { it.second == "x" }
         assertEquals(1, line.third)

@@ -126,4 +126,31 @@ class GhostBoxTest {
         v.backspaceAtLineStart()
         assertAtMostOneBoxPerLine()
     }
+
+    @Test
+    fun deletingTheEmptyAddRowPutsCursorAtEndOfPreviousRow() {
+        load(listOf("أ" to false, "ب" to false, "" to false))
+        // text is "أ\nب\n\n": the empty add row starts at index 4
+        val s = v.text!!.toString()
+        val addRow = s.lastIndexOf('\n', s.length - 2) + 1
+        v.setSelection(addRow)
+        v.backspaceAtLineStart()
+        assertEquals("أ\nب\n", v.text!!.toString())
+        // caret sits right after the last character of "ب" (before its newline)
+        assertEquals(3, v.selectionStart)
+    }
+
+    @Test
+    fun deletingAMiddleEmptyRowPutsCursorAtEndOfPreviousRow() {
+        load(listOf("أ" to false, "" to false, "ب" to false, "" to false))
+        // text is "أ\n\nب\n\n": the middle empty row starts at index 2
+        v.setSelection(2)
+        v.backspaceAtLineStart()
+        assertEquals("أ\nب\n\n", v.text!!.toString())
+        // caret at the end of "أ": a further delete eats its character
+        assertEquals(1, v.selectionStart)
+        v.text!!.delete(0, 1) // what the framework does on the next delete key
+        assertEquals("\nب\n\n", v.text!!.toString())
+        assertAtMostOneBoxPerLine()
+    }
 }

@@ -369,10 +369,12 @@ object DocEditing {
             val prevList = listSpanAt(doc, prevLs, prevLe)
             if (le == ls) {
                 // empty item: delete the whole line; drop its span first so
-                // no zero-length leftover sticks to the next line
+                // no zero-length leftover sticks to the next line. The caret
+                // lands at the END of the previous row, so a further delete
+                // eats that row's text instead of removing another row
                 removeSpans(doc, ListSpan::class.java, ls, spanEnd(doc, le))
                 doc.delete(ls, spanEnd(doc, le))
-                return ls.coerceAtMost(doc.length)
+                return (ls - 1).coerceAtLeast(0)
             }
             if (prevList != null && prevList.kind == list.kind) {
                 // merge into the previous item: drop this line's span, join lines

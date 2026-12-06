@@ -458,41 +458,51 @@ object DocEditing {
      * unchecked items stay above checked ones: a line whose ListSpan is now
      * done sinks to the bottom of the run; a line just unchecked rises back
      * to just above the first done item. Task notes use this on every
-     * checkbox tap (his rule: completed items go down). No-op for non-check
-     * kinds and single-line runs. Returns the moved line's new start.
+     * checkbox tap (his rule: completed items go down). The whole run is
+     * rebuilt with fresh spans: delete/insert of a spanned slice merges and
+     * drops list spans. No-op for non-check kinds and single-line runs.
+     * Returns the moved line's new start.
      */
     fun sinkCheckedLine(doc: Editable, ls: Int): Int {
         val sp = listSpanAt(doc, ls, lineEnd(doc, ls)) ?: return ls
         if (sp.kind != com.temzit.notes.Block.Checklist.KIND_CHECK) return ls
         val run = listRun(doc, ls) ?: return ls
         if (run.first == run.second) return ls
-        val done = sp.done
-        val a = ls
-        val z = spanEnd(doc, lineEnd(doc, ls))
-        // the slice carries the newline and every span of the line (ListSpan
-        // with its new state, inline styles, links)
-        val slice = android.text.SpannableString(doc.subSequence(a, z))
-        // target line start BEFORE the delete
-        val target: Int = if (done) {
-            spanEnd(doc, lineEnd(doc, run.second)) // below the whole run
-        } else {
-            var t = -1
-            var cur = run.first
-            while (cur <= run.second) {
-                if (cur != ls) {
-                    val other = listSpanAt(doc, cur, lineEnd(doc, cur))
-                    if (other != null && other.done) { t = cur; break }
-                }
-                val next = spanEnd(doc, lineEnd(doc, cur))
-                if (next <= cur) break
-                cur = next
-            }
-            if (t >= 0) t else spanEnd(doc, lineEnd(doc, run.second))
+        // the run's items in order, and which one is being moved
+        val items = mutableListOf<Pair<String, Boolean>>()
+        var movedIndex = -1
+        var cur = run.first
+        while (cur <= run.second) {
+            val le = lineEnd(doc, cur)
+            val isp = listSpanAt(doc, cur, le) ?: break
+            if (cur == ls) movedIndex = items.size
+            items.add(doc.subSequence(cur, le).toString() to isp.done)
+            val next = spanEnd(doc, le)
+            if (next <= cur) break
+            cur = next
         }
-        doc.delete(a, z)
-        val at = if (target > a) target - (z - a) else target
-        doc.insert(at, slice)
-        return at
+        if (movedIndex < 0) return ls
+        val moved = items.removeAt(movedIndex)
+        val insertAt = if (moved.second) items.size
+            else items.indexOfFirst { it.second }.let { if (it < 0) items.size else it }
+        items.add(insertAt, moved)
+        // rebuild the run region with one fresh ListSpan per line
+        val regionStart = run.first
+        val regionEnd = spanEnd(doc, lineEnd(doc, run.second))
+        removeSpans(doc, ListSpan::class.java, regionStart, regionEnd)
+        val sb = StringBuilder()
+        items.forEach { sb.append(it.first).append('\n') }
+        doc.replace(regionStart, regionEnd, sb.toString())
+        var p = regionStart
+        var caret = regionStart
+        items.forEachIndexed { i, it ->
+            val e = p + it.first.length
+            doc.setSpan(ListSpan(com.temzit.notes.Block.Checklist.KIND_CHECK, it.second),
+                p, (e + 1).coerceAtMost(doc.length), FP)
+            if (i == insertAt) caret = p
+            p = e + 1
+        }
+        return caret
     }
 
     /** Move [pos] to a line boundary where a whole-line item can be inserted:

@@ -138,6 +138,7 @@ class SurfaceEditorActivity : BaseActivity() {
             restoring = true
             editTitle.textSize = FontScale.cardTitle(this@SurfaceEditorActivity) + 2f
             editTitle.typeface = FontScale.typeface(this@SurfaceEditorActivity) ?: Typeface.DEFAULT
+            FontScale.applyWeight(editTitle)
             editTitle.setText(note.title)
             applyRender()
             restoring = false
@@ -722,18 +723,32 @@ class SurfaceEditorActivity : BaseActivity() {
         if (!::note.isInitialized) return
         // same white/dark rounded popup as the format-bar menus, dropping DOWN
         // from the top-corner button
+        val pinLabel = getString(if (note.pinned) R.string.unpin else R.string.pin_to_top)
         smallPopup(anchor, listOf(
+            PopupItem(pinLabel),
             PopupItem(getString(R.string.move_to_category)),
             PopupItem(getString(R.string.copy_note)),
             PopupItem(getString(R.string.export_note)),
             PopupItem(getString(R.string.delete), red = true)), dropDown = true) { i ->
             when (i) {
-                0 -> showCategoryPicker()
-                1 -> copyNote()
-                2 -> { saveSync(); exportTree.launch(null) }
-                3 -> confirmDelete()
+                0 -> togglePin()
+                1 -> showCategoryPicker()
+                2 -> copyNote()
+                3 -> { saveSync(); exportTree.launch(null) }
+                4 -> confirmDelete()
             }
         }
+    }
+
+    /** His request: an option to pin a note at the top of the list. */
+    internal fun togglePin() {
+        if (!::note.isInitialized) return
+        note.pinned = !note.pinned
+        note.updated = System.currentTimeMillis()
+        saveSync()
+        Toast.makeText(this,
+            if (note.pinned) R.string.pin_done else R.string.unpin_done,
+            Toast.LENGTH_SHORT).show()
     }
 
     private fun showCategoryPicker() {

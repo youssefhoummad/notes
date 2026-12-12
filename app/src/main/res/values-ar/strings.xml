@@ -141,4 +141,12 @@
     <string name="welcome_b4">بلا إنترنت ولا حسابات. الملاحظات المحذوفة تبقى 30 يوما في السلة، ويمكنك تصدير كل شيء بصيغة Markdown.</string>
     <string name="extend_selection">توسيع التحديد</string>
     <string name="share_selection">مشاركة</string>
+    <string name="font_weight">سمك النص</string>
+    <string name="weight_400">400</string>
+    <string name="weight_500">500</string>
+    <string name="weight_600">600</string>
+    <string name="pin_to_top">تثبيت في الأعلى</string>
+    <string name="unpin">إلغاء التثبيت</string>
+    <string name="pin_done">تم التثبيت في الأعلى</string>
+    <string name="unpin_done">تم إلغاء التثبيت</string>
 </resources>

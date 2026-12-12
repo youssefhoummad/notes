@@ -22,6 +22,10 @@ import com.temzit.notes.ThemeColors
 object DocRender {
     var bodyPx = 17f * 3f            // overwritten by bind()
     var typeface: Typeface? = null
+    /** Extra glyph stroke from the text weight setting (0 = the font's own weight). */
+    var weightStrokePx = 0f
+    /** Corner radius of an inline image, so photos read as rounded tiles. */
+    var imageRadiusPx = 24
     var textPrimary = 0xFF000000.toInt()
     var textFaint = 0x66000000
     var accent = 0xFF000000.toInt()
@@ -116,6 +120,8 @@ object DocRender {
         val d = c.resources.displayMetrics.density
         bodyPx = FontScale.body(c) * sd
         typeface = FontScale.typeface(c)
+        weightStrokePx = FontScale.weightStrokePx(c)
+        imageRadiusPx = (12 * d).toInt().coerceAtLeast(4)
         h1DeltaPx = FontScale.headingDelta(1) * sd
         h2DeltaPx = FontScale.headingDelta(2) * sd
         h3DeltaPx = FontScale.headingDelta(3) * sd

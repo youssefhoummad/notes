@@ -24,7 +24,8 @@ object NoteSaver {
             created = note.created,
             updated = note.updated,
             type = note.type,
-            theme = note.theme)
+            theme = note.theme,
+            pinned = note.pinned)
         Thread {
             val db = Db.get(context)
             if (empty) {

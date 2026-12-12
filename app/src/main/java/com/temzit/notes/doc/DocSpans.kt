@@ -59,6 +59,7 @@ class QuoteSpan : LeadingMarginSpan {
             (lineEnd <= lineStart || text[lineStart] == '\n') &&
             quoteAt(lineStart - 1) && !quoteAt(lineStart + 1)) return
         val old = p.color
+        val oldStyle = p.style
         val bw = DocRender.quoteBarPx
         p.color = DocRender.quoteBarColor
         p.style = Paint.Style.FILL
@@ -81,6 +82,7 @@ class QuoteSpan : LeadingMarginSpan {
         if (contAbove) c.drawRect(RectF(x0, top.toFloat(), x0 + bw, minOf(top + bw, bar).toFloat()), p)
         if (contBelow) c.drawRect(RectF(x0, maxOf(bar - bw, top).toFloat(), x0 + bw, bar.toFloat()), p)
         p.color = old
+        p.style = oldStyle
     }
 }
 
@@ -272,16 +274,22 @@ class ImageAttachSpan(val path: String, val drawing: Boolean, val size: Int) : R
         // own paint: the text paint is shared with the layout, and a translucent
         // color left on it would draw the bitmap almost invisible (grey box)
         val own = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        val radius = DocRender.imageRadiusPx.toFloat()
         if (bmp == null) {
             // not decoded yet: neutral box, and ask the surface to load it
             own.style = Paint.Style.FILL
             own.color = DocRender.chipBg
-            canvas.drawRoundRect(RectF(x, top.toFloat(), x + w, top + h), 12f, 12f, own)
+            canvas.drawRoundRect(RectF(x, top.toFloat(), x + w, top + h), radius, radius, own)
             DocRender.onBitmapNeeded?.invoke(path)
             return
         }
         val dst = RectF(x, top.toFloat(), x + w, top + h)
+        // his rule: images show with rounded corners
+        val clip = Path().apply { addRoundRect(dst, radius, radius, Path.Direction.CW) }
+        val save = canvas.save()
+        canvas.clipPath(clip)
         canvas.drawBitmap(bmp, null, dst, own)
+        canvas.restoreToCount(save)
     }
 }
 

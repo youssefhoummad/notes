@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 class Db private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "notes3.db", null, 5) {
+    SQLiteOpenHelper(context.applicationContext, "notes3.db", null, 6) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -19,7 +19,8 @@ class Db private constructor(context: Context) :
                 "updated INTEGER NOT NULL," +
                 "type INTEGER NOT NULL DEFAULT 0," +
                 "theme INTEGER NOT NULL DEFAULT 0," +
-                "deleted INTEGER NOT NULL DEFAULT 0)"
+                "deleted INTEGER NOT NULL DEFAULT 0," +
+                "pinned INTEGER NOT NULL DEFAULT 0)"
         )
         db.execSQL("CREATE TABLE categories(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)")
     }
@@ -64,6 +65,10 @@ class Db private constructor(context: Context) :
             // recycle bin: 0 = active, otherwise when it entered the bin
             db.execSQL("ALTER TABLE notes ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0")
         }
+        if (oldVersion < 6) {
+            // pinned notes stay at the top of the notes list
+            db.execSQL("ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     fun listNotes(categoryId: Long?, type: Int? = null): List<Note> {
@@ -97,7 +102,8 @@ class Db private constructor(context: Context) :
             updated = c.getLong(5),
             type = if (c.columnCount > 6) c.getInt(6) else Note.TYPE_NOTE,
             theme = if (c.columnCount > 7) c.getInt(7) else 0,
-            deletedAt = if (c.columnCount > 8) c.getLong(8) else 0
+            deletedAt = if (c.columnCount > 8) c.getLong(8) else 0,
+            pinned = if (c.columnCount > 9) c.getInt(9) != 0 else false
         )
     }
 
@@ -106,6 +112,7 @@ class Db private constructor(context: Context) :
             put("title", n.title); put("blocks", n.blocksJson())
             put("category", n.categoryId); put("created", n.created); put("updated", n.updated)
             put("type", n.type); put("theme", n.theme); put("deleted", n.deletedAt)
+            put("pinned", if (n.pinned) 1 else 0)
         }
         n.id = writableDatabase.insert("notes", null, v)
         return n.id
@@ -116,6 +123,7 @@ class Db private constructor(context: Context) :
             put("title", n.title); put("blocks", n.blocksJson())
             put("category", n.categoryId); put("updated", n.updated)
             put("type", n.type); put("theme", n.theme); put("deleted", n.deletedAt)
+            put("pinned", if (n.pinned) 1 else 0)
         }
         writableDatabase.update("notes", v, "id = ?", arrayOf(n.id.toString()))
     }

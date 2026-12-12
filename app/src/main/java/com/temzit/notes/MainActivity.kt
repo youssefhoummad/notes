@@ -361,7 +361,8 @@ class MainActivity : BaseActivity() {
                 emptyView.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
             } else {
                 val shown = if (q.isEmpty()) notes else notes.filter { NoteSearch.matches(it, q) }
-                notesAdapter.submit(shown)
+                // his rule: a pinned note stays at the top of the notes list
+                notesAdapter.submit(if (q.isEmpty()) NoteOrder.pinnedFirst(shown) else shown)
                 emptyView.text = getString(if (q.isEmpty()) R.string.empty_notes else R.string.search_no_results)
                 emptyView.visibility = if (shown.isEmpty()) View.VISIBLE else View.GONE
             }

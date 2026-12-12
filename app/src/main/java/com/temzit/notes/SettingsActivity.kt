@@ -63,6 +63,10 @@ class SettingsActivity : BaseActivity() {
         buildAccentSwatches()
         buildIconSwatches()
         setupFontSlider()
+        findViewById<TextView>(R.id.weight400).setOnClickListener { setWeight(400) }
+        findViewById<TextView>(R.id.weight500).setOnClickListener { setWeight(500) }
+        findViewById<TextView>(R.id.weight600).setOnClickListener { setWeight(600) }
+        refreshWeightChips()
         findViewById<TextView>(R.id.fontSystem).setOnClickListener { setFont(FontScale.FONT_DEFAULT) }
         findViewById<TextView>(R.id.fontMono).setOnClickListener { setFont(FontScale.FONT_MONO) }
         findViewById<TextView>(R.id.fontCustom).setOnClickListener { fontFilePicker.launch(arrayOf("*/*")) }
@@ -125,6 +129,7 @@ class SettingsActivity : BaseActivity() {
         applySliderTint(seek)
         sample.textSize = FontScale.body(this)
         FontScale.typeface(this)?.let { sample.typeface = it }
+        FontScale.applyWeight(sample)
         fun applyPct(pct: Int) {
             label.text = "$pct%"
             prefs.edit().putInt("fontsize", pct).apply()
@@ -157,11 +162,29 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    /** His request: a text weight setting with 400 / 500 / 600. */
+    private fun setWeight(w: Int) {
+        if (FontScale.weight(this) == w) return
+        prefs.edit().putInt("fontweight", w).apply()
+        refreshWeightChips()
+        val sample = findViewById<TextView>(R.id.fontSample)
+        FontScale.typeface(this)?.let { sample.typeface = it } ?: run { sample.typeface = android.graphics.Typeface.DEFAULT }
+        FontScale.applyWeight(sample)
+    }
+
+    private fun refreshWeightChips() {
+        val cur = FontScale.weight(this)
+        mapOf(R.id.weight400 to 400, R.id.weight500 to 500, R.id.weight600 to 600)
+            .forEach { (id, w) -> Accent.styleChip(findViewById(id), w == cur) }
+    }
+
     private fun setFont(name: String) {
         prefs.edit().putString("font", name).apply()
         FontScale.clearTypefaceCache()
         refreshFontChips()
-        FontScale.typeface(this)?.let { findViewById<TextView>(R.id.fontSample).typeface = it }
+        val sample = findViewById<TextView>(R.id.fontSample)
+        FontScale.typeface(this)?.let { sample.typeface = it } ?: run { sample.typeface = android.graphics.Typeface.DEFAULT }
+        FontScale.applyWeight(sample)
     }
 
     private fun refreshFontChips() {

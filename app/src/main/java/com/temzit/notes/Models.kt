@@ -101,6 +101,13 @@ sealed class Block {
     }
 }
 
+/** List order rules. */
+object NoteOrder {
+    /** Pinned notes first; each group keeps the order it came in (updated DESC). */
+    fun pinnedFirst(notes: List<Note>): List<Note> =
+        notes.sortedWith(compareByDescending { it.pinned })
+}
+
 // Per-note appearance themes. index 0 = the app default background.
 // frame == 0 means no frame; a framed theme draws a subtle rounded border
 // inside the editor edges in a darker tone of the theme color.
@@ -135,7 +142,8 @@ data class Note(
     var updated: Long = System.currentTimeMillis(),
     var type: Int = TYPE_NOTE,
     var theme: Int = 0,
-    var deletedAt: Long = 0 // 0 = active; otherwise epoch ms when it entered the bin
+    var deletedAt: Long = 0, // 0 = active; otherwise epoch ms when it entered the bin
+    var pinned: Boolean = false // pinned notes stay at the top of the notes list
 ) {
     fun blocksJson(): String {
         val a = JSONArray()

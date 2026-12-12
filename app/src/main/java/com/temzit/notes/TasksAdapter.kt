@@ -103,6 +103,7 @@ class TasksAdapter(
                 val tv = row.findViewById<TextView>(R.id.subText)
                 tv.textSize = FontScale.body(h.itemView.context)
                 tv.typeface = FontScale.typeface(h.itemView.context) ?: Typeface.DEFAULT
+                FontScale.applyWeight(tv)
                 tv.text = item.text
                 styleItem(tv, item.done, n.theme)
                 cb.setOnCheckedChangeListener(null)

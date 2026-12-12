@@ -81,13 +81,24 @@ class NotesAdapter(
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val image: ImageView = v.findViewById(R.id.cardImage)
+        val pin: ImageView = v.findViewById(R.id.cardPin)
         val title: TextView = v.findViewById(R.id.cardTitle)
         val preview: TextView = v.findViewById(R.id.cardPreview)
         val date: TextView = v.findViewById(R.id.cardDate)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
-        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_note_card, parent, false))
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        val h = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_note_card, parent, false))
+        // his request: images show with rounded corners
+        h.image.clipToOutline = true
+        h.image.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                val r = 12f * view.resources.displayMetrics.density
+                outline.setRoundRect(0, 0, view.width, view.height, r)
+            }
+        }
+        return h
+    }
 
     override fun getItemCount(): Int = items.size
 
@@ -123,7 +134,11 @@ class NotesAdapter(
             }
         }
         h.preview.text = sp
+        FontScale.applyWeight(h.preview)
         h.date.text = Fmt.card(h.itemView.context, n.updated)
+        // a pinned note carries a small pin in its footer
+        h.pin.visibility = if (n.pinned) View.VISIBLE else View.GONE
+        h.pin.imageTintList = android.content.res.ColorStateList.valueOf(Accent.current(h.itemView.context))
 
         // selection state = a thin yellow outline around the card
         val card = h.itemView as MaterialCardView

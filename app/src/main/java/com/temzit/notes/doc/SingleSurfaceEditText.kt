@@ -192,6 +192,10 @@ class SingleSurfaceEditText @JvmOverloads constructor(
         DocRender.bind(context, theme)
         setTextColor(DocRender.textPrimary)
         setHintTextColor(DocRender.textFaint)
+        // text weight: the font's own face plus the extra stroke the setting needs
+        paint.strokeWidth = DocRender.weightStrokePx
+        paint.style = if (DocRender.weightStrokePx > 0f) android.graphics.Paint.Style.FILL_AND_STROKE
+            else android.graphics.Paint.Style.FILL
         if (DocRender.contentWidthPx == 0 && width > 0) {
             DocRender.contentWidthPx = width - paddingLeft - paddingRight
         }

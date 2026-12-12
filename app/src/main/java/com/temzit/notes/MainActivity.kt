@@ -148,8 +148,12 @@ class MainActivity : BaseActivity() {
                 } else if (searching) {
                     exitSearch()
                 } else {
+                    // hand this one press to the system, then keep watching the
+                    // next: a callback left disabled for good would never cancel
+                    // a later selection (his rule: back cancels a selection)
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
                 }
             }
         })

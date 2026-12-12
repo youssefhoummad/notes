@@ -68,7 +68,9 @@ class FontWeightTest {
         val prod = FontScale.WEIGHTS.associateWith { FontScale.inkOf(TestKit.app, it) }
         for (w in FontScale.WEIGHTS) {
             val ink = drawnInk(w)
-            val differs = kotlin.math.abs(ink - base) > (base / 50).coerceAtLeast(8)
+            // 400 is the normal face and always offered, even though it is the
+            // one everything else is measured against
+            val differs = w == 400 || kotlin.math.abs(ink - base) > (base / 50).coerceAtLeast(8)
             assertEquals("weight $w offered=$offered ink=$ink base=$base detector=$prod", differs, w in offered)
         }
     }

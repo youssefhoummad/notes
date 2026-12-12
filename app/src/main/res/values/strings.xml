@@ -141,7 +141,8 @@
     <string name="welcome_b4">No internet, no accounts. Deleted notes wait 30 days in the recycle bin, and you can export everything as Markdown.</string>
     <string name="extend_selection">Extend selection</string>
     <string name="share_selection">Share</string>
-    <string name="font_weight">Text weight</string>
+    <string name="font_weight">Font weights</string>
+    <string name="weight_200">200</string>
     <string name="weight_300">300</string>
     <string name="weight_400">400</string>
     <string name="weight_500">500</string>

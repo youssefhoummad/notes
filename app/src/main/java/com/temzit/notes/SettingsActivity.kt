@@ -63,6 +63,7 @@ class SettingsActivity : BaseActivity() {
         buildAccentSwatches()
         buildIconSwatches()
         setupFontSlider()
+        findViewById<TextView>(R.id.weight200).setOnClickListener { setWeight(200) }
         findViewById<TextView>(R.id.weight300).setOnClickListener { setWeight(300) }
         findViewById<TextView>(R.id.weight400).setOnClickListener { setWeight(400) }
         findViewById<TextView>(R.id.weight500).setOnClickListener { setWeight(500) }
@@ -175,7 +176,7 @@ class SettingsActivity : BaseActivity() {
 
     private fun refreshWeightChips() {
         val cur = FontScale.weight(this)
-        mapOf(R.id.weight300 to 300, R.id.weight400 to 400,
+        mapOf(R.id.weight200 to 200, R.id.weight300 to 300, R.id.weight400 to 400,
             R.id.weight500 to 500, R.id.weight600 to 600)
             .forEach { (id, w) -> Accent.styleChip(findViewById(id), w == cur) }
     }

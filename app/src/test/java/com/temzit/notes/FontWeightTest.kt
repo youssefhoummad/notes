@@ -49,11 +49,12 @@ class FontWeightTest {
 
     @Test
     fun eachStepRendersHeavier() {
-        val ink = listOf(300, 400, 500, 600).map { drawnInk(it) }
-        // 300 asks the font for its Light face: it can never be heavier than 400
-        assertTrue("300 vs 400: $ink", ink[0] <= ink[1])
-        assertTrue("400 vs 500: $ink", ink[1] < ink[2])
-        assertTrue("500 vs 600: $ink", ink[2] < ink[3])
+        val ink = listOf(200, 300, 400, 500, 600).map { drawnInk(it) }
+        // 200 and 300 ask for lighter faces: they can never be heavier than 400
+        assertTrue("200 vs 300: $ink", ink[0] <= ink[1])
+        assertTrue("300 vs 400: $ink", ink[1] <= ink[2])
+        assertTrue("400 vs 500: $ink", ink[2] < ink[3])
+        assertTrue("500 vs 600: $ink", ink[3] < ink[4])
     }
 
     /** Dark pixels of the same Arabic line drawn at [weight]. */

@@ -45,7 +45,7 @@ private fun snapActivity(a: Activity, name: String) {
 }
 
 /** One note body line at the chosen weight. */
-private fun line(weight: Int): Bitmap {
+private fun line(weight: Int, text: String): Bitmap {
     setWeight(weight)
     val app = TestKit.app
     val v = SingleSurfaceEditText(app)
@@ -54,7 +54,7 @@ private fun line(weight: Int): Bitmap {
     val w = dm.widthPixels - 2 * (16 * dm.density).toInt()
     DocRender.contentWidthPx = w
     v.setPadding(0, (6 * dm.density).toInt(), 0, 0)
-    v.setBlocks(listOf(Block.Text("هذا نص تجريبي لقياس سمك الخط في الملاحظات")))
+    v.setBlocks(listOf(Block.Text(text)))
     v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
     val h = v.measuredHeight.coerceAtLeast(1)
@@ -72,10 +72,14 @@ class WeightShotTest {
     @Test
     fun specimen() {
         TestKit.reset(Lang.AR, welcomeSeen = true)
-        val rows = listOf(300, 400, 500, 600).map { it to line(it) }
+        val arText = "هذا نص تجريبي لقياس سمك الخط في الملاحظات"
+        val enText = "The quick brown fox jumps over the lazy dog 123"
+        val ar = listOf(200, 300, 400, 500, 600).map { it to line(it, arText) }
+        val en = listOf(200, 300, 400, 500, 600).map { it to line(it, enText) }
         val gutter = 130
-        val w = rows.maxOf { it.second.width } + gutter
-        val h = rows.sumOf { it.second.height } + 40
+        val gap = 60
+        val w = (ar + en).maxOf { it.second.width } + gutter
+        val h = (ar + en).sumOf { it.second.height } + gap + 40
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         c.drawColor(Color.WHITE)
@@ -83,22 +87,31 @@ class WeightShotTest {
             color = 0xFF777777.toInt(); textSize = 34f
         }
         var y = 20
-        for ((weight, bmp) in rows) {
+        for ((weight, bmp) in ar) {
             c.drawText(weight.toString(), 20f, y + bmp.height * 0.65f, label)
             c.drawBitmap(bmp, (gutter - 40).toFloat(), y.toFloat(), null)
             y += bmp.height
         }
-        save(out, "weight-300-600.png")
-        // what each step actually produced, for the record
-        val ink = rows.joinToString("\n") { (w, b) ->
+        y += gap
+        for ((weight, bmp) in en) {
+            c.drawText(weight.toString(), 20f, y + bmp.height * 0.65f, label)
+            c.drawBitmap(bmp, (gutter - 40).toFloat(), y.toFloat(), null)
+            y += bmp.height
+        }
+        save(out, "weight-200-600.png")
+        // what each step actually produced, per script, for the record
+        fun inkOf(b: Bitmap): Int {
             var n = 0
-            for (y in 0 until b.height) for (x in 0 until b.width) {
-                val p = b.getPixel(x, y)
+            for (y2 in 0 until b.height) for (x2 in 0 until b.width) {
+                val p = b.getPixel(x2, y2)
                 if ((Color.red(p) + Color.green(p) + Color.blue(p)) / 3 < 235) n++
             }
-            "$w: $n"
+            return n
         }
-        File(shotDir, "weight-ink.txt").writeText(ink + "\n")
+        val report = StringBuilder()
+        ar.forEach { (wt, b) -> report.append("ar ").append(wt).append(": ").append(inkOf(b)).append('\n') }
+        en.forEach { (wt, b) -> report.append("en ").append(wt).append(": ").append(inkOf(b)).append('\n') }
+        File(shotDir, "weight-ink.txt").writeText(report.toString())
     }
 
     @Test

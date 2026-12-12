@@ -672,8 +672,13 @@ class SurfaceEditorActivity : BaseActivity() {
      *  right-to-left screen the icons line up along the right edge. */
     internal fun buildPopupContent(items: List<PopupItem>, onPick: (Int) -> Unit): LinearLayout {
         val d = resources.displayMetrics.density
+        // the rows must follow the app's direction: a popup view is detached
+        // from the activity's hierarchy, so it would otherwise resolve LTR and
+        // put the icons on the left in Arabic
+        val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
             setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
         }
         items.forEachIndexed { i, item ->

@@ -152,4 +152,7 @@
     <string name="pin_done">تم التثبيت في الأعلى</string>
     <string name="unpin_done">تم إلغاء التثبيت</string>
     <string name="image_failed">تعذّر إدراج الصورة</string>
+    <string name="view_mode">طريقة العرض</string>
+    <string name="view_grid">شبكة</string>
+    <string name="view_list">قائمة</string>
 </resources>

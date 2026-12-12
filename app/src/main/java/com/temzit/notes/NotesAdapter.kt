@@ -25,6 +25,9 @@ class NotesAdapter(
     var selecting = false
         private set
 
+    /** List mode: one note per row (item_note_row) instead of the card grid. */
+    var listMode: Boolean = false
+
     fun submit(list: List<Note>) {
         items.clear(); items.addAll(list)
         if (selecting) {
@@ -87,8 +90,11 @@ class NotesAdapter(
         val date: TextView = v.findViewById(R.id.cardDate)
     }
 
+    override fun getItemViewType(position: Int): Int = if (listMode) 1 else 0
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val h = VH(LayoutInflater.from(parent.context).inflate(R.layout.item_note_card, parent, false))
+        val layout = if (viewType == 1) R.layout.item_note_row else R.layout.item_note_card
+        val h = VH(LayoutInflater.from(parent.context).inflate(layout, parent, false))
         // his request: images show with rounded corners
         h.image.clipToOutline = true
         h.image.outlineProvider = object : android.view.ViewOutlineProvider() {

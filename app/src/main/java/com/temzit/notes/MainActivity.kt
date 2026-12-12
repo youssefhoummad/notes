@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : BaseActivity() {
 
     private var modeTasks = false
+    private var listMode = false
     private var searching = false
     private var query = ""
     private var filterCat: Long? = null // null = all, 0 = uncategorized, else category id
@@ -87,10 +88,12 @@ class MainActivity : BaseActivity() {
         applyBottomWidth()
         linear = LinearLayoutManager(this)
 
+        listMode = ViewMode.isList(this)
         notesAdapter = NotesAdapter(
             onOpen = { openEditor(it.id) },
             onSelectionChange = { count -> onSelectionChange(count) }
         )
+        notesAdapter.listMode = listMode
         tasksAdapter = TasksAdapter(
             onToggleItem = { note ->
                 // save first, then reload: a fully-checked task sinks to the bottom
@@ -197,6 +200,7 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyViewMode()
         applyFabAccent()
         // rebuild chips on every resume: an accent change in settings must
         // re-tint them even when the category list itself is unchanged
@@ -328,12 +332,26 @@ class MainActivity : BaseActivity() {
             R.drawable.ic_tasks_tab, R.drawable.ic_tasks_tab_filled)
         styleTab(findViewById(R.id.tabNotesIcon), findViewById(R.id.tabNotesLabel), !tasks,
             R.drawable.ic_notes_tab, R.drawable.ic_notes_tab_filled)
-        recycler.layoutManager = if (tasks) (if (Responsive.isTablet(this)) taskGrid else linear) else staggered
+        recycler.layoutManager = when {
+            tasks -> if (Responsive.isTablet(this)) taskGrid else linear
+            listMode -> linear
+            else -> staggered
+        }
         recycler.adapter = if (tasks) tasksAdapter else notesAdapter
         reload()
     }
 
     internal fun currentColumns(): Int = Responsive.noteColumns(resources.configuration.screenWidthDp)
+
+    /** Pick up a display-mode change made in Settings. */
+    private fun applyViewMode() {
+        val list = ViewMode.isList(this)
+        if (list == listMode) return
+        listMode = list
+        notesAdapter.listMode = list
+        if (!modeTasks) recycler.layoutManager = if (list) linear else staggered
+        notesAdapter.notifyDataSetChanged()
+    }
 
     override fun onSizeChanged() {
         staggered.spanCount = currentColumns()

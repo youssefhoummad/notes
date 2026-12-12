@@ -62,6 +62,9 @@ class SettingsActivity : BaseActivity() {
         refreshThemeChips()
         buildAccentSwatches()
         buildIconSwatches()
+        findViewById<TextView>(R.id.viewGrid).setOnClickListener { setViewMode(ViewMode.GRID) }
+        findViewById<TextView>(R.id.viewList).setOnClickListener { setViewMode(ViewMode.LIST) }
+        refreshViewChips()
         setupFontSlider()
         buildWeightChips()
         // the real page width is only known after layout: re-pack then, so a
@@ -266,11 +269,25 @@ class SettingsActivity : BaseActivity() {
         seek.thumbTintList = tint
     }
 
+    /** His request: شبكة (the current look, the default) or قائمة. */
+    private fun setViewMode(mode: String) {
+        if (ViewMode.get(this) == mode) return
+        ViewMode.set(this, mode)
+        refreshViewChips()
+    }
+
+    private fun refreshViewChips() {
+        val list = ViewMode.isList(this)
+        Accent.styleChip(findViewById(R.id.viewGrid), !list)
+        Accent.styleChip(findViewById(R.id.viewList), list)
+    }
+
     private fun setAccent(name: String) {
         prefs.edit().putString("accent", name).apply()
         buildAccentSwatches()
         refreshThemeChips()
         refreshFontChips()
+        refreshViewChips()
         applySliderTint(findViewById(R.id.fontSeek))
     }
 

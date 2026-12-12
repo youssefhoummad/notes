@@ -78,7 +78,6 @@ class SurfaceEditorActivity : BaseActivity() {
             lifecycleScope.launch {
                 val name = withContext(Dispatchers.IO) { MediaFiles.import(this@SurfaceEditorActivity, uri) }
                 if (name != null) attach(ImageAttachSpan(name, false, 0))
-                else Toast.makeText(this@SurfaceEditorActivity, R.string.image_failed, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -128,8 +127,8 @@ class SurfaceEditorActivity : BaseActivity() {
             withContext(Dispatchers.IO) { categories = Db.get(this@SurfaceEditorActivity).categories() }
 
             if (note.type == Note.TYPE_TASK) {
-                // the format bar stays: a task note can hold a picture, a
-                // drawing or a clip like any other note
+                findViewById<View>(R.id.toolbar).visibility = View.GONE
+                findViewById<View>(R.id.toolbarDivider).visibility = View.GONE
                 findViewById<View>(R.id.btnMore).visibility = View.GONE
                 findViewById<View>(R.id.btnDeleteTask).visibility = View.VISIBLE
                 // his rule: in a task, completed items sink to the bottom
@@ -177,10 +176,8 @@ class SurfaceEditorActivity : BaseActivity() {
         surface.onContentChanged = { if (!restoring) scheduleSnapshot() }
         surface.onToggled = { snapshotNow(); scheduleSnapshot() }
         surface.onExitedEmptyItem = {
-            // leaving an emptied item ends the list and leaves a plain line: the
-            // caret stays there so he can keep writing lines (it used to jump
-            // back to the title, which made the body feel single-line)
-            surface.post { surface.requestFocus() }
+            // task notes: leaving an emptied item goes back to the title, like the block editor
+            if (::note.isInitialized && note.type == Note.TYPE_TASK) editTitle.requestFocus()
         }
         surface.onImageTap = { sp -> showImageMenu(sp) }
         surface.onAudioTap = { sp -> togglePlay(sp) }
@@ -355,28 +352,14 @@ class SurfaceEditorActivity : BaseActivity() {
 
     // ---------- attachments ----------
 
-    internal fun attach(span: Any) {
+    private fun attach(span: Any) {
         if (!::note.isInitialized) return
         snapshotNow()
         val t = surface.text ?: return
-        // the toolbar button took the focus, but the caret is still where he
-        // was typing: insert there, not at the end of the note
-        val pos = surface.selectionEnd.coerceIn(0, t.length)
+        val pos = if (surface.hasFocus()) surface.selectionEnd.coerceIn(0, t.length) else t.length
         surface.edit { d -> DocEditing.insertAttachment(d, pos, span) }
         updateMeta()
         scheduleSnapshot()
-        // the new row can be below the fold: bring it into view
-        surface.post { bringLineIntoView(pos) }
-    }
-
-    /** Scroll the page so the line holding [offset] is visible. */
-    private fun bringLineIntoView(offset: Int) {
-        val layout = surface.layout ?: return
-        if (surface.text == null) return
-        val line = layout.getLineForOffset(offset.coerceIn(0, surface.text!!.length))
-        val top = layout.getLineTop(line)
-        val bottom = layout.getLineBottom(line)
-        surface.requestRectangleOnScreen(android.graphics.Rect(0, top, surface.width, bottom), true)
     }
 
     private fun showImageMenu(sp: ImageAttachSpan) {

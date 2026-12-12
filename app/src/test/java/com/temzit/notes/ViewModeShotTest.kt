@@ -47,6 +47,9 @@ class ViewModeShotTest {
     fun list() {
         TestKit.reset(Lang.AR, welcomeSeen = true)
         TestKit.seed()
+        // a real category chip, so the row shows what his picture shows: الكل,
+        // a category, غير مصنف
+        Db.get(TestKit.app).addCategory("أفكار")
         ViewMode.set(TestKit.app, ViewMode.LIST)
         snap(open(), "notes-list.png")
     }

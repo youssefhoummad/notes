@@ -127,7 +127,7 @@
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="112dp"
-                android:clipToPadding="false" />
+                android:clipToPadding="true" />
 
             <TextView
                 android:id="@+id/emptyView"

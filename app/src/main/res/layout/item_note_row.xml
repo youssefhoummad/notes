@@ -57,7 +57,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:gravity="end|center_vertical"
+                android:gravity="start|center_vertical"
                 android:layout_marginTop="10dp">
 
                 <TextView

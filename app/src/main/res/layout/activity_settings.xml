@@ -413,7 +413,6 @@
                     android:paddingEnd="16dp"
                     android:paddingBottom="16dp" />
             </LinearLayout>
-            </LinearLayout>
 
             <!-- البيانات -->
             <TextView

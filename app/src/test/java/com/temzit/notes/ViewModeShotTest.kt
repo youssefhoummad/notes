@@ -30,6 +30,10 @@ class ViewModeShotTest {
         v.draw(Canvas(b))
         val dir = File("build/shots").also { it.mkdirs() }
         File(dir, name).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 92, it) }
+        // the bottom edge on its own: what shows behind and below the floating bar
+        val cropH = 380.coerceAtMost(dm.heightPixels)
+        val crop = Bitmap.createBitmap(b, 0, dm.heightPixels - cropH, dm.widthPixels, cropH)
+        File(dir, "bottom-$name").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 92, it) }
     }
 
     private fun open(): MainActivity =
@@ -41,6 +45,15 @@ class ViewModeShotTest {
         TestKit.seed()
         ViewMode.set(TestKit.app, ViewMode.GRID)
         snap(open(), "notes-grid.png")
+    }
+
+    @Test
+    fun tasksBottomEdge() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        TestKit.seed()
+        val a = open()
+        a.findViewById<View>(R.id.tabTasks).performClick()
+        snap(a, "tasks-bottom.png")
     }
 
     @Test

@@ -127,7 +127,7 @@
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp"
                 android:paddingBottom="112dp"
-                android:clipToPadding="true" />
+                android:clipToPadding="false" />
 
             <TextView
                 android:id="@+id/emptyView"
@@ -211,6 +211,15 @@
         </LinearLayout>
 
     </LinearLayout>
+
+    <!-- the page colour below the floating row: the list keeps scrolling under
+         the bar, but nothing white shows beneath it, so the bar's rounded bottom
+         always reads against the page -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="22dp"
+        android:layout_gravity="bottom"
+        android:background="@color/window_bg" />
 
     <!-- floating bottom row OVER the list: the + button on the right (RTL start)
          next to the rounded tabs bar, no backing band -->

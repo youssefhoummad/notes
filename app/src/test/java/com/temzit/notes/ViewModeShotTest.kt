@@ -1,0 +1,53 @@
+package com.temzit.notes
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** The two display modes side by side for the report (run with -Pshots). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+class ViewModeShotTest {
+
+    private fun snap(a: Activity, name: String) {
+        TestKit.settle(800)
+        val dm = a.resources.displayMetrics
+        val v = a.window.decorView
+        v.layoutDirection = a.resources.configuration.layoutDirection
+        v.measure(View.MeasureSpec.makeMeasureSpec(dm.widthPixels, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dm.heightPixels, View.MeasureSpec.EXACTLY))
+        v.layout(0, 0, dm.widthPixels, dm.heightPixels)
+        val b = Bitmap.createBitmap(dm.widthPixels, dm.heightPixels, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(b))
+        val dir = File("build/shots").also { it.mkdirs() }
+        File(dir, name).outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 92, it) }
+    }
+
+    private fun open(): MainActivity =
+        Robolectric.buildActivity(MainActivity::class.java).create().start().resume().visible().get()
+
+    @Test
+    fun grid() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        TestKit.seed()
+        ViewMode.set(TestKit.app, ViewMode.GRID)
+        snap(open(), "notes-grid.png")
+    }
+
+    @Test
+    fun list() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        TestKit.seed()
+        ViewMode.set(TestKit.app, ViewMode.LIST)
+        snap(open(), "notes-list.png")
+    }
+}

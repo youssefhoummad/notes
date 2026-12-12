@@ -72,7 +72,7 @@ class WeightShotTest {
     @Test
     fun specimen() {
         TestKit.reset(Lang.AR, welcomeSeen = true)
-        val rows = listOf(400, 500, 600).map { it to line(it) }
+        val rows = listOf(300, 400, 500, 600).map { it to line(it) }
         val gutter = 130
         val w = rows.maxOf { it.second.width } + gutter
         val h = rows.sumOf { it.second.height } + 40
@@ -88,7 +88,17 @@ class WeightShotTest {
             c.drawBitmap(bmp, (gutter - 40).toFloat(), y.toFloat(), null)
             y += bmp.height
         }
-        save(out, "weight-400-500-600.png")
+        save(out, "weight-300-600.png")
+        // what each step actually produced, for the record
+        val ink = rows.joinToString("\n") { (w, b) ->
+            var n = 0
+            for (y in 0 until b.height) for (x in 0 until b.width) {
+                val p = b.getPixel(x, y)
+                if ((Color.red(p) + Color.green(p) + Color.blue(p)) / 3 < 235) n++
+            }
+            "$w: $n"
+        }
+        File(shotDir, "weight-ink.txt").writeText(ink + "\n")
     }
 
     @Test

@@ -20,9 +20,9 @@ object FontScale {
     const val PCT_MAX = 160
     const val PCT_DEFAULT = 100
 
-    /** Text weight choices (his request: 400, 500, 600). 400 = normal. */
+    /** Text weight choices (his request: 300, 400, 500, 600). 400 = normal. */
     const val WEIGHT_DEFAULT = 400
-    val WEIGHTS = intArrayOf(400, 500, 600)
+    val WEIGHTS = intArrayOf(300, 400, 500, 600)
 
     /** Chosen text weight: 400 (normal), 500 (medium) or 600 (semibold). */
     fun weight(c: Context): Int {
@@ -81,10 +81,20 @@ object FontScale {
      *  answers with the nearest face but still reports the requested weight, so
      *  the three steps would silently collapse into one. The outline in
      *  [weightStrokePx] carries them instead, on every font. */
-    fun typeface(c: Context): Typeface? = familyFace(c)
+    fun typeface(c: Context): Typeface? {
+        val base = familyFace(c)
+        val w = weight(c)
+        if (w >= WEIGHT_DEFAULT) return base // 400 as it is; 500/600 via the outline
+        // lighter than the font's own weight: ask the family for its Light face.
+        // A font that ships no lighter face answers with the regular one, so 300
+        // then looks like 400 - the platform has no way to thin a glyph.
+        if (Build.VERSION.SDK_INT < 28) return base
+        return Typeface.create(base ?: Typeface.DEFAULT, w, false)
+    }
 
     /** Extra stroke (px) that thickens the glyphs for the chosen weight:
-     *  400 = the font as it is, 500 and 600 step up from there. */
+     *  300 and 400 = the font as it is (300 is the font's own Light face, when
+     *  it has one), 500 and 600 step up from there. */
     fun weightStrokePx(c: Context): Float {
         val d = c.resources.displayMetrics.density
         return when (weight(c)) {

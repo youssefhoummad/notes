@@ -142,6 +142,7 @@
     <string name="extend_selection">Extend selection</string>
     <string name="share_selection">Share</string>
     <string name="font_weight">Text weight</string>
+    <string name="weight_300">300</string>
     <string name="weight_400">400</string>
     <string name="weight_500">500</string>
     <string name="weight_600">600</string>

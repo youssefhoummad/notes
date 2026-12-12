@@ -57,6 +57,17 @@ class MainActivity : BaseActivity() {
             startActivity(Intent(this, WelcomeActivity::class.java))
         }
         setContentView(R.layout.activity_main)
+        // edge to edge: the list is drawn to the very bottom of the screen, under
+        // the floating bar and under the system navigation area, with nothing
+        // standing between them
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
 
         // recreation (process death, theme flip) must not reset the screen:
         // bring back the tab, category filter and search state
@@ -157,6 +168,8 @@ class MainActivity : BaseActivity() {
                 }
             }
         })
+
+        applySystemInsets()
 
         setMode(modeTasks)
         if (restoreSearching) {
@@ -346,6 +359,21 @@ class MainActivity : BaseActivity() {
     }
 
     internal fun currentColumns(): Int = Responsive.noteColumns(resources.configuration.screenWidthDp)
+
+    /** Status-bar room at the top, navigation-bar room under the floating row,
+     *  and the list itself drawn all the way down behind both. */
+    private fun applySystemInsets() {
+        val column = findViewById<View>(R.id.contentColumn)
+        val barBottom = bottomRow.paddingBottom
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(
+            findViewById<View>(android.R.id.content)) { _, insets ->
+            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            column.setPadding(0, bars.top, 0, 0)
+            bottomRow.setPaddingRelative(
+                bottomRow.paddingStart, bottomRow.paddingTop, bottomRow.paddingEnd, barBottom + bars.bottom)
+            insets
+        }
+    }
 
     /** Pick up a display-mode change made in Settings. */
     private fun applyViewMode() {

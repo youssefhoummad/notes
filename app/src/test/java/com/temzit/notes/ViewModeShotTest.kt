@@ -18,7 +18,18 @@ import java.io.File
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 class ViewModeShotTest {
 
+    /** Pretend the phone has a gesture bar, so the render shows what the bar
+     *  and the content do underneath it. */
+    private fun gestureBar(a: Activity) {
+        val insets = androidx.core.view.WindowInsetsCompat.Builder()
+            .setInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars(),
+                androidx.core.graphics.Insets.of(0, 0, 0, 48))
+            .build()
+        androidx.core.view.ViewCompat.dispatchApplyWindowInsets(a.window.decorView, insets)
+    }
+
     private fun snap(a: Activity, name: String) {
+        gestureBar(a)
         TestKit.settle(800)
         val dm = a.resources.displayMetrics
         val v = a.window.decorView

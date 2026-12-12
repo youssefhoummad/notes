@@ -6,6 +6,7 @@
     android:background="@color/window_bg">
 
     <LinearLayout
+        android:id="@+id/contentColumn"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
@@ -211,15 +212,6 @@
         </LinearLayout>
 
     </LinearLayout>
-
-    <!-- the page colour below the floating row: the list keeps scrolling under
-         the bar, but nothing white shows beneath it, so the bar's rounded bottom
-         always reads against the page -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="22dp"
-        android:layout_gravity="bottom"
-        android:background="@color/window_bg" />
 
     <!-- floating bottom row OVER the list: the + button on the right (RTL start)
          next to the rounded tabs bar, no backing band -->

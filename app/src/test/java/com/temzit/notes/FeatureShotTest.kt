@@ -148,6 +148,29 @@ class PinShotTest {
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+class PinEnShotTest {
+    /** The English interface: the pin mark sits on the opposite corner. */
+    @Test
+    fun pinnedNoteOnTopEnglish() {
+        TestKit.reset(Lang.EN, welcomeSeen = true)
+        val db = Db.get(TestKit.app)
+        fun add(title: String, body: String, updated: Long): Note {
+            val n = Note(); n.title = title; n.blocks.add(Block.Text(body)); n.updated = updated
+            db.insertNote(n); return n
+        }
+        val pinned = add("Pinned note", "This note is pinned so it stays at the top of the list.", 1000)
+        add("Shopping list", "Milk, bread, eggs", 5000)
+        add("Ideas", "First idea and a second one", 4000)
+        pinned.pinned = true
+        db.updateNote(pinned)
+        val m = Robolectric.buildActivity(MainActivity::class.java)
+            .create().start().resume().visible().get()
+        snapActivity(m, "pin-main-en.png")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
 class RoundedImageShotTest {
     @Test
     fun roundedImageInNote() {

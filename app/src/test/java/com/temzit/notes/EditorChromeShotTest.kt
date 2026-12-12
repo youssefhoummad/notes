@@ -80,4 +80,37 @@ class EditorChromeShotTest {
         c.restore()
         File(dir, "editor-menu.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 92, it) }
     }
+
+    /** The multi-select bar with its new pin action. */
+    @Test
+    fun selectionBar() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        TestKit.seed()
+        val m = Robolectric.buildActivity(MainActivity::class.java)
+            .create().start().resume().visible().get()
+        TestKit.settle(900)
+        val dm = m.resources.displayMetrics
+        val w = dm.widthPixels
+        val h = dm.heightPixels
+        val v = m.window.decorView
+        v.layoutDirection = m.resources.configuration.layoutDirection
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        v.layout(0, 0, w, h)
+        val rv = m.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.recycler)
+        val card = rv.getChildAt(0) ?: rv.findViewHolderForAdapterPosition(0)?.itemView
+        card?.performLongClick()
+        TestKit.settle(400)
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        v.layout(0, 0, w, h)
+        val full = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(full))
+        // just the bar: the last 90dp of the screen
+        val barH = (90 * dm.density).toInt().coerceAtMost(h)
+        val bar = Bitmap.createBitmap(w, barH, Bitmap.Config.ARGB_8888)
+        Canvas(bar).drawBitmap(full, Rect(0, h - barH, w, h), Rect(0, 0, w, barH), null)
+        val dir = File("build/shots").also { it.mkdirs() }
+        File(dir, "selection-bar.png").outputStream().use { bar.compress(Bitmap.CompressFormat.PNG, 92, it) }
+    }
 }

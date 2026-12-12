@@ -180,6 +180,16 @@
                 android:contentDescription="@string/move_to_category" />
 
             <ImageButton
+                android:id="@+id/btnSelPin"
+                android:layout_marginStart="14dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_pin"
+                app:tint="@color/icon_main"
+                android:contentDescription="@string/pin_to_top" />
+
+            <ImageButton
                 android:id="@+id/btnSelShare"
                 android:layout_marginStart="14dp"
                 android:layout_width="46dp"

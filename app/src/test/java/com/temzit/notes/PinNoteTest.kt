@@ -105,6 +105,43 @@ class PinNoteTest {
         assertFalse(Db.get(TestKit.app).noteById(n.id)!!.pinned)
     }
 
+    @Test
+    fun theSelectionBarPinsAndUnpinsTheSelection() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        val db = Db.get(TestKit.app)
+        for (t in listOf("أ", "ب", "ج")) {
+            val n = Note(); n.title = t; n.blocks.add(Block.Text("نص")); db.insertNote(n)
+        }
+        // nothing pinned: the action pins the whole selection
+        assertTrue(NotePins.targetState(db.listNotes(null)))
+        assertTrue(NotePins.apply(db, db.listNotes(null)))
+        assertTrue(db.listNotes(null).all { it.pinned })
+        // everything pinned: the same control unpins it
+        assertFalse(NotePins.targetState(db.listNotes(null)))
+        assertFalse(NotePins.apply(db, db.listNotes(null)))
+        assertTrue(db.listNotes(null).none { it.pinned })
+        // mixed: one pinned, one not -> pin everything
+        val notes = db.listNotes(null)
+        notes[0].pinned = true
+        db.updateNote(notes[0])
+        assertTrue(NotePins.targetState(db.listNotes(null)))
+    }
+
+    @Test
+    fun theSelectionBarCarriesThePinActionAwayFromDelete() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        TestKit.seed()
+        val m = Robolectric.buildActivity(MainActivity::class.java)
+            .create().start().resume().visible().get()
+        TestKit.settle(800)
+        val pin = m.findViewById<android.view.View>(R.id.btnSelPin)
+        val share = m.findViewById<android.view.View>(R.id.btnSelShare)
+        val del = m.findViewById<android.view.View>(R.id.btnSelDelete)
+        val bar = pin.parent as android.view.ViewGroup
+        assertTrue("pin sits before share", bar.indexOfChild(pin) < bar.indexOfChild(share))
+        assertTrue("pin sits away from delete", bar.indexOfChild(pin) < bar.indexOfChild(del))
+    }
+
     private fun newDb(): Db {
         val c = Db::class.java.getDeclaredConstructor(Context::class.java)
         c.isAccessible = true

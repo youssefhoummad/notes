@@ -9,6 +9,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -134,6 +135,7 @@ class MainActivity : BaseActivity() {
         findViewById<ImageButton>(R.id.btnSelClose).setOnClickListener { notesAdapter.clearSelection() }
         findViewById<ImageButton>(R.id.btnSelMove).setOnClickListener { moveSelected() }
         findViewById<ImageButton>(R.id.btnSelShare).setOnClickListener { shareSelected() }
+        findViewById<ImageButton>(R.id.btnSelPin).setOnClickListener { pinSelected() }
         findViewById<ImageButton>(R.id.btnSelDelete).setOnClickListener { confirmDeleteSelected() }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -241,6 +243,22 @@ class MainActivity : BaseActivity() {
             }
             .show()
         Accent.tintDialog(d)
+    }
+
+    /** His request: the multi-select bar pins (or unpins) the selected notes,
+     *  the same rule as the note menu. */
+    private fun pinSelected() {
+        val targets = notesAdapter.selectedNotes()
+        if (targets.isEmpty()) return
+        lifecycleScope.launch {
+            val pinned = withContext(Dispatchers.IO) {
+                NotePins.apply(Db.get(this@MainActivity), targets)
+            }
+            notesAdapter.clearSelection()
+            reload()
+            Toast.makeText(this@MainActivity,
+                if (pinned) R.string.pin_done else R.string.unpin_done, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun shareSelected() {

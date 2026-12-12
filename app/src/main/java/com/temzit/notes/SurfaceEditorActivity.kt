@@ -777,7 +777,7 @@ class SurfaceEditorActivity : BaseActivity() {
     /** His request: an option to pin a note at the top of the list. */
     internal fun togglePin() {
         if (!::note.isInitialized) return
-        note.pinned = !note.pinned
+        note.pinned = NotePins.targetState(listOf(note))
         note.updated = System.currentTimeMillis()
         saveSync()
         Toast.makeText(this,

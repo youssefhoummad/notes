@@ -101,6 +101,23 @@ sealed class Block {
     }
 }
 
+/** Pin rules, shared by the note menu and the multi-select bar. */
+object NotePins {
+    /** What a pin action does to this selection: pin everything unless every
+     *  note in it is already pinned, in which case it unpins them. */
+    fun targetState(notes: List<Note>): Boolean = notes.any { !it.pinned }
+
+    /** Apply [targetState] to [notes] and return the state that was set. */
+    fun apply(db: Db, notes: List<Note>): Boolean {
+        val pin = targetState(notes)
+        notes.forEach {
+            it.pinned = pin
+            db.updateNote(it)
+        }
+        return pin
+    }
+}
+
 /** List order rules. */
 object NoteOrder {
     /** Pinned notes first; each group keeps the order it came in (updated DESC). */

@@ -47,6 +47,7 @@ class WeightChipsTest {
         var chips = 0
         for (i in 0 until box.childCount) {
             val row = box.getChildAt(i) as LinearLayout
+            assertTrue("row $i is not empty", row.childCount > 0)
             for (j in 0 until row.childCount) {
                 val tv = row.getChildAt(j) as TextView
                 chips++
@@ -56,7 +57,7 @@ class WeightChipsTest {
                     tv.width >= tv.measuredWidth)
             }
         }
-        assertTrue("some chips", chips >= 3)
+        assertEquals("one chip per offered weight", FontScale.availableWeights(a).size, chips)
         // every offered chip is one this font can actually show
         val offered = FontScale.availableWeights(a)
         for (i in 0 until box.childCount) {

@@ -138,7 +138,10 @@ object FontScale {
 
     private val cachedWeights = java.util.concurrent.ConcurrentHashMap<String, List<Int>>()
 
-    private const val SAMPLE = "نص Abc 123"
+    /** What the detector draws: Arabic note text, because that is what his notes
+     *  are made of (a Latin sample would report the Latin faces and promise a
+     *  lighter Arabic that the font cannot give). */
+    private fun sample(c: Context): String = c.getString(R.string.weight_sample)
 
     private fun differs(c: Context, w: Int, baseInk: Int): Boolean {
         val ink = inkOf(c, w)
@@ -157,12 +160,13 @@ object FontScale {
             strokeWidth = stroke
             style = if (stroke > 0f) Paint.Style.FILL_AND_STROKE else Paint.Style.FILL
         }
-        val width = paint.measureText(SAMPLE).toInt().coerceAtLeast(8) + 8
+        val text = sample(c)
+        val width = paint.measureText(text).toInt().coerceAtLeast(8) + 8
         val height = (size * 1.7f).toInt().coerceAtLeast(8)
         val bmp = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bmp)
         canvas.drawColor(0xFFFFFFFF.toInt())
-        canvas.drawText(SAMPLE, 4f, size * 1.25f, paint)
+        canvas.drawText(text, 4f, size * 1.25f, paint)
         var n = 0
         for (y in 0 until height) for (x in 0 until width) {
             val px = bmp.getPixel(x, y)

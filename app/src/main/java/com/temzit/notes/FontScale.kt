@@ -75,35 +75,23 @@ object FontScale {
         }
     }
 
-    /** The chosen typeface carrying the chosen weight, or null for the system default at 400. */
-    fun typeface(c: Context): Typeface? {
-        val w = weight(c)
-        val base = familyFace(c)
-        if (w == WEIGHT_DEFAULT) return base
-        // weight-aware faces exist from Android 9; older systems get the extra
-        // stroke only, which is applied by weightStrokePx
-        if (Build.VERSION.SDK_INT < 28) return base
-        return Typeface.create(base ?: Typeface.DEFAULT, w, false)
-    }
+    /** The chosen typeface, or null for the system default. The weight is NOT
+     *  requested from the platform: for fonts that do not own a face at that
+     *  weight (Arabic system fonts, a single-weight custom file) the platform
+     *  answers with the nearest face but still reports the requested weight, so
+     *  the three steps would silently collapse into one. The outline in
+     *  [weightStrokePx] carries them instead, on every font. */
+    fun typeface(c: Context): Typeface? = familyFace(c)
 
-    /** The heaviest face the chosen font really has for [w]: a font that only
-     *  ships one or two weights answers with the nearest it owns. */
-    private fun availableWeight(c: Context, w: Int): Int {
-        if (Build.VERSION.SDK_INT < 28) return WEIGHT_DEFAULT
-        // a font file has no family to match against: it reports its own weight
-        if (fontName(c) == FONT_FILE) return (familyFace(c) ?: return w).weight
-        return Typeface.create(familyFace(c) ?: Typeface.DEFAULT, w, false).weight
-    }
-
-    /** Extra stroke (px) added to the glyphs when the font has no face as heavy
-     *  as the chosen weight, so 500 and 600 still read heavier than 400 on a
-     *  font that ships a single weight (one 100 step ~ 0.35dp). */
+    /** Extra stroke (px) that thickens the glyphs for the chosen weight:
+     *  400 = the font as it is, 500 and 600 step up from there. */
     fun weightStrokePx(c: Context): Float {
-        val w = weight(c)
-        if (w == WEIGHT_DEFAULT) return 0f
-        val gap = (w - availableWeight(c, w)).coerceAtLeast(0)
-        if (gap == 0) return 0f
-        return gap / 100f * 0.35f * c.resources.displayMetrics.density
+        val d = c.resources.displayMetrics.density
+        return when (weight(c)) {
+            500 -> 0.45f * d
+            600 -> 0.9f * d
+            else -> 0f
+        }
     }
 
     /** Apply the chosen weight's extra stroke to a view that draws note text. */

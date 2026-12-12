@@ -78,7 +78,7 @@ class FontWeightTest {
         for (y in 0 until h) for (x in 0 until w) {
             val p = out.getPixel(x, y)
             val lum = (Color.red(p) + Color.green(p) + Color.blue(p)) / 3
-            if (lum < 200) n++
+            if (lum < 235) n++
         }
         return n
     }

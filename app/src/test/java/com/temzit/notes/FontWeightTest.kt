@@ -65,10 +65,11 @@ class FontWeightTest {
         val offered = FontScale.availableWeights(TestKit.app)
         assertTrue("400 is always offered", 400 in offered)
         val base = drawnInk(400)
+        val prod = FontScale.WEIGHTS.associateWith { FontScale.inkOf(TestKit.app, it) }
         for (w in FontScale.WEIGHTS) {
             val ink = drawnInk(w)
             val differs = kotlin.math.abs(ink - base) > (base / 50).coerceAtLeast(8)
-            assertEquals("weight $w offered=$offered ink=$ink base=$base", differs, w in offered)
+            assertEquals("weight $w offered=$offered ink=$ink base=$base detector=$prod", differs, w in offered)
         }
     }
 

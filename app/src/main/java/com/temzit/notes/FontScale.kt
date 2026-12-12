@@ -140,8 +140,10 @@ object FontScale {
 
     /** What the detector draws: Arabic note text, because that is what his notes
      *  are made of (a Latin sample would report the Latin faces and promise a
-     *  lighter Arabic that the font cannot give). */
-    private fun sample(c: Context): String = c.getString(R.string.weight_sample)
+     *  lighter Arabic that the font cannot give). It lives in res/raw, not in
+     *  the strings files: it is sample glyphs, not words for the user to read. */
+    private fun sample(c: Context): String =
+        c.resources.openRawResource(R.raw.weight_sample).bufferedReader().use { it.readText() }.trim()
 
     private fun differs(c: Context, w: Int, baseInk: Int): Boolean {
         val ink = inkOf(c, w)
@@ -149,26 +151,31 @@ object FontScale {
         return kotlin.math.abs(ink - baseInk) > (baseInk / 50).coerceAtLeast(8)
     }
 
-    /** Dark pixels of [SAMPLE] drawn at weight [w]. */
-    private fun inkOf(c: Context, w: Int): Int {
-        val size = 44f
-        val paint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size
-            color = 0xFF000000.toInt()
-            typeface = typeface(c, w) ?: Typeface.DEFAULT
-            val stroke = strokePx(c, w)
-            strokeWidth = stroke
-            style = if (stroke > 0f) Paint.Style.FILL_AND_STROKE else Paint.Style.FILL
-        }
-        val text = sample(c)
-        val width = paint.measureText(text).toInt().coerceAtLeast(8) + 8
-        val height = (size * 1.7f).toInt().coerceAtLeast(8)
-        val bmp = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+    /** Dark pixels of the sample drawn at weight [w], the way the app draws a
+     *  note: the same typeface and the same stroke, through a real TextView.
+     *  Measured through the real text machinery on purpose - a bare Paint
+     *  answers differently from a TextView on some fonts, and what matters is
+     *  what he will actually see. */
+    internal fun inkOf(c: Context, w: Int): Int {
+        val tv = TextView(c)
+        tv.text = sample(c)
+        tv.textSize = 20f
+        tv.setTextColor(0xFF000000.toInt())
+        tv.typeface = typeface(c, w) ?: Typeface.DEFAULT
+        val stroke = strokePx(c, w)
+        tv.paint.strokeWidth = stroke
+        tv.paint.style = if (stroke > 0f) Paint.Style.FILL_AND_STROKE else Paint.Style.FILL
+        val spec = android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED)
+        tv.measure(spec, spec)
+        val bw = tv.measuredWidth.coerceAtLeast(8)
+        val bh = tv.measuredHeight.coerceAtLeast(8)
+        tv.layout(0, 0, bw, bh)
+        val bmp = android.graphics.Bitmap.createBitmap(bw, bh, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bmp)
         canvas.drawColor(0xFFFFFFFF.toInt())
-        canvas.drawText(text, 4f, size * 1.25f, paint)
+        tv.draw(canvas)
         var n = 0
-        for (y in 0 until height) for (x in 0 until width) {
+        for (y in 0 until bh) for (x in 0 until bw) {
             val px = bmp.getPixel(x, y)
             val lum = (android.graphics.Color.red(px) + android.graphics.Color.green(px) +
                 android.graphics.Color.blue(px)) / 3

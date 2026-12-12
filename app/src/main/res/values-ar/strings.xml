@@ -26,7 +26,7 @@
     <string name="ph_drawing">[رسمة]</string>
     <string name="ph_audio">[مقطع صوتي]</string>
     <string name="move_to_category">نقل إلى تصنيف</string>
-    <string name="export_note">تصدير الملاحظة (Markdown)</string>
+    <string name="export_note">تصدير الملاحظة</string>
     <string name="export_all">تصدير جميع الملاحظات (Markdown)</string>
     <string name="import_notes">استيراد ملاحظات (Markdown)</string>
     <string name="theme">المظهر</string>

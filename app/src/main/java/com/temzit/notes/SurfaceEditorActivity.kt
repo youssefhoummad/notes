@@ -659,7 +659,51 @@ class SurfaceEditorActivity : BaseActivity() {
 
     private fun opt(base: String, active: Boolean) = if (active) "\u2713 $base" else base
 
-    private data class PopupItem(val label: String, val active: Boolean = false, val red: Boolean = false)
+    /** One row of a small popup. [icon] is a drawable res; the icon sits on the
+     *  start side of the row (the right side in Arabic). */
+    internal data class PopupItem(
+        val label: String,
+        val active: Boolean = false,
+        val red: Boolean = false,
+        val icon: Int = 0
+    )
+
+    /** Build the popup's rows: an icon (when given) then the label, so in a
+     *  right-to-left screen the icons line up along the right edge. */
+    internal fun buildPopupContent(items: List<PopupItem>, onPick: (Int) -> Unit): LinearLayout {
+        val d = resources.displayMetrics.density
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
+        }
+        items.forEachIndexed { i, item ->
+            val color = ContextCompat.getColor(this,
+                if (item.red) R.color.red_record else R.color.text_main)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding((14 * d).toInt(), (9 * d).toInt(), (14 * d).toInt(), (9 * d).toInt())
+                setOnClickListener { onPick(i) }
+            }
+            if (item.icon != 0) {
+                val iv = ImageView(this).apply {
+                    setImageResource(item.icon)
+                    setColorFilter(color)
+                }
+                val lp = LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt())
+                lp.marginEnd = (12 * d).toInt()
+                row.addView(iv, lp)
+            }
+            val tv = TextView(this).apply {
+                text = opt(item.label, item.active)
+                textSize = 15f
+                setTextColor(color)
+            }
+            row.addView(tv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            col.addView(row)
+        }
+        return col
+    }
 
     /** Small shared popup: white surface, slightly rounded corners, narrow.
      *  Non-focusable so the editor keeps focus and the keyboard stays open.
@@ -668,26 +712,13 @@ class SurfaceEditorActivity : BaseActivity() {
      *  Shown via anchor.post so the opening touch cannot dismiss it (v35). */
     private fun smallPopup(anchor: View, items: List<PopupItem>, centered: Boolean = false, dropDown: Boolean = false, onPick: (Int) -> Unit) {
         val d = resources.displayMetrics.density
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
+        lateinit var pw: android.widget.PopupWindow
+        val col = buildPopupContent(items) { i ->
+            pw.dismiss()
+            onPick(i)
         }
-        val pw = android.widget.PopupWindow(
+        pw = android.widget.PopupWindow(
             col, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT, true)
-        items.forEachIndexed { i, item ->
-            val tv = TextView(this).apply {
-                text = opt(item.label, item.active)
-                textSize = 15f
-                setTextColor(ContextCompat.getColor(this@SurfaceEditorActivity,
-                    if (item.red) R.color.red_record else R.color.text_main))
-                setPadding((14 * d).toInt(), (9 * d).toInt(), (14 * d).toInt(), (9 * d).toInt())
-                setOnClickListener {
-                    pw.dismiss()
-                    onPick(i)
-                }
-            }
-            col.addView(tv)
-        }
         pw.setBackgroundDrawable(ContextCompat.getDrawable(this, R.drawable.popup_bg))
         pw.elevation = 8 * d
         // non-focusable: the editor keeps focus and the soft keyboard stays open;
@@ -719,17 +750,20 @@ class SurfaceEditorActivity : BaseActivity() {
     }
 
 
+    /** The note menu's rows: an icon each, and no jargon in the labels. */
+    internal fun overflowItems(): List<PopupItem> = listOf(
+        PopupItem(getString(if (note.pinned) R.string.unpin else R.string.pin_to_top),
+            icon = R.drawable.ic_pin),
+        PopupItem(getString(R.string.move_to_category), icon = R.drawable.ic_move),
+        PopupItem(getString(R.string.copy_note), icon = R.drawable.ic_copy),
+        PopupItem(getString(R.string.export_note), icon = R.drawable.ic_share),
+        PopupItem(getString(R.string.delete), red = true, icon = R.drawable.ic_delete))
+
     private fun showOverflow(anchor: View) {
         if (!::note.isInitialized) return
         // same white/dark rounded popup as the format-bar menus, dropping DOWN
         // from the top-corner button
-        val pinLabel = getString(if (note.pinned) R.string.unpin else R.string.pin_to_top)
-        smallPopup(anchor, listOf(
-            PopupItem(pinLabel),
-            PopupItem(getString(R.string.move_to_category)),
-            PopupItem(getString(R.string.copy_note)),
-            PopupItem(getString(R.string.export_note)),
-            PopupItem(getString(R.string.delete), red = true)), dropDown = true) { i ->
+        smallPopup(anchor, overflowItems(), dropDown = true) { i ->
             when (i) {
                 0 -> togglePin()
                 1 -> showCategoryPicker()

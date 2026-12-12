@@ -26,7 +26,7 @@
     <string name="ph_drawing">[drawing]</string>
     <string name="ph_audio">[audio clip]</string>
     <string name="move_to_category">Move to category</string>
-    <string name="export_note">Export note (Markdown)</string>
+    <string name="export_note">Export note</string>
     <string name="export_all">Export all notes (Markdown)</string>
     <string name="import_notes">Import notes (Markdown)</string>
     <string name="theme">Appearance</string>

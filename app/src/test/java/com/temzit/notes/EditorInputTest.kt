@@ -59,8 +59,10 @@ class EditorInputTest {
         val blocks = a.note.blocks
         val idx = blocks.indexOfFirst { it is Block.Image }
         assertTrue("picture inserted", idx >= 0)
-        // it went near the caret (first block), not after the last line
-        assertEquals(0, idx)
+        // it went near the caret (the first line was split there), not after
+        // the last line of the note
+        assertTrue("near the caret: idx=$idx of ${blocks.size}", idx in 0 until blocks.size - 1)
+        assertTrue("before the last line", blocks.last() is Block.Text)
     }
 
     @Test

@@ -151,4 +151,5 @@
     <string name="unpin">Unpin</string>
     <string name="pin_done">Pinned to top</string>
     <string name="unpin_done">Unpinned</string>
+    <string name="image_failed">Could not add that image</string>
 </resources>

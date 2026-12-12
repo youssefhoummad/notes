@@ -28,15 +28,31 @@ object MediaFiles {
             else -> mime.substringAfter('/', "bin").take(4).ifBlank { "bin" }
         }
         val name = "${UUID.randomUUID()}.$ext"
-        return try {
+        val out = file(c, name)
+        // some pickers (MIUI among them) answer openInputStream with null or
+        // throw: fall back to the file descriptor before giving up
+        val copied = try {
             c.contentResolver.openInputStream(uri)?.use { input ->
-                file(c, name).outputStream().use { input.copyTo(it) }
-            } ?: return null
-            name
-        } catch (e: Exception) {
-            file(c, name).delete()
-            null
+                out.outputStream().use { input.copyTo(it) }
+                true
+            } ?: false
+        } catch (_: Exception) {
+            false
+        } || try {
+            c.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                java.io.FileInputStream(pfd.fileDescriptor).use { input ->
+                    out.outputStream().use { input.copyTo(it) }
+                }
+                true
+            } ?: false
+        } catch (_: Exception) {
+            false
         }
+        if (!copied || out.length() == 0L) {
+            out.delete()
+            return null
+        }
+        return name
     }
 
     fun newName(ext: String): String = "${UUID.randomUUID()}.$ext"

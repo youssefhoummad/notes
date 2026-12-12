@@ -63,12 +63,10 @@ class SettingsActivity : BaseActivity() {
         buildAccentSwatches()
         buildIconSwatches()
         setupFontSlider()
-        findViewById<TextView>(R.id.weight200).setOnClickListener { setWeight(200) }
-        findViewById<TextView>(R.id.weight300).setOnClickListener { setWeight(300) }
-        findViewById<TextView>(R.id.weight400).setOnClickListener { setWeight(400) }
-        findViewById<TextView>(R.id.weight500).setOnClickListener { setWeight(500) }
-        findViewById<TextView>(R.id.weight600).setOnClickListener { setWeight(600) }
-        refreshWeightChips()
+        buildWeightChips()
+        // the real page width is only known after layout: re-pack then, so a
+        // narrow screen wraps the chips instead of squeezing them
+        findViewById<LinearLayout>(R.id.weightRow).post { buildWeightChips() }
         findViewById<TextView>(R.id.fontSystem).setOnClickListener { setFont(FontScale.FONT_DEFAULT) }
         findViewById<TextView>(R.id.fontMono).setOnClickListener { setFont(FontScale.FONT_MONO) }
         findViewById<TextView>(R.id.fontCustom).setOnClickListener { fontFilePicker.launch(arrayOf("*/*")) }
@@ -164,21 +162,67 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
-    /** His request: a text weight setting with 400 / 500 / 600. */
+    /** His request: only the weights this font really has, as chips that wrap
+     *  to a second row instead of being squeezed. */
+    private fun buildWeightChips() {
+        val box = findViewById<LinearLayout>(R.id.weightRow)
+        box.removeAllViews()
+        val d = resources.displayMetrics.density
+        val gap = (8 * d).toInt()
+        val weights = FontScale.availableWeights(this)
+        // a stored weight this font cannot show falls back to the default
+        if (FontScale.weight(this) !in weights) prefs.edit().putInt("fontweight", FontScale.WEIGHT_DEFAULT).apply()
+        val chips = weights.map { w ->
+            TextView(this).apply {
+                text = w.toString()
+                textSize = 13.5f
+                maxLines = 1
+                isSingleLine = true
+                gravity = Gravity.CENTER
+                minWidth = (64 * d).toInt()
+                setPadding((16 * d).toInt(), (8 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+                background = ContextCompat.getDrawable(this@SettingsActivity, R.drawable.chip_bg)
+                tag = w
+                setOnClickListener { setWeight(w) }
+            }
+        }
+        chips.forEach { it.measure(android.view.View.MeasureSpec.UNSPECIFIED, android.view.View.MeasureSpec.UNSPECIFIED) }
+        val avail = (box.width - box.paddingStart - box.paddingEnd)
+            .takeIf { it > 0 } ?: (resources.displayMetrics.widthPixels - (32 * d).toInt())
+        val rows = WeightChips.pack(chips.map { it.measuredWidth }, avail, gap)
+        rows.forEach { indices ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            indices.forEachIndexed { k, i ->
+                val lp = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                if (k > 0) lp.marginStart = gap
+                row.addView(chips[i], lp)
+            }
+            box.addView(row)
+        }
+        styleWeightChips()
+    }
+
+    private fun styleWeightChips() {
+        val box = findViewById<LinearLayout>(R.id.weightRow)
+        val cur = FontScale.weight(this)
+        for (i in 0 until box.childCount) {
+            val row = box.getChildAt(i) as? LinearLayout ?: continue
+            for (j in 0 until row.childCount) {
+                val tv = row.getChildAt(j) as? TextView ?: continue
+                Accent.styleChip(tv, tv.tag == cur)
+            }
+        }
+    }
+
+    /** His request: a font weight setting. */
     private fun setWeight(w: Int) {
         if (FontScale.weight(this) == w) return
         prefs.edit().putInt("fontweight", w).apply()
-        refreshWeightChips()
+        styleWeightChips()
         val sample = findViewById<TextView>(R.id.fontSample)
         FontScale.typeface(this)?.let { sample.typeface = it } ?: run { sample.typeface = android.graphics.Typeface.DEFAULT }
         FontScale.applyWeight(sample)
-    }
-
-    private fun refreshWeightChips() {
-        val cur = FontScale.weight(this)
-        mapOf(R.id.weight200 to 200, R.id.weight300 to 300, R.id.weight400 to 400,
-            R.id.weight500 to 500, R.id.weight600 to 600)
-            .forEach { (id, w) -> Accent.styleChip(findViewById(id), w == cur) }
     }
 
     private fun setFont(name: String) {

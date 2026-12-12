@@ -75,20 +75,12 @@ object FontScale {
         }
     }
 
-    /** The chosen typeface, or null for the system default. The weight is NOT
-     *  requested from the platform: for fonts that do not own a face at that
-     *  weight (Arabic system fonts, a single-weight custom file) the platform
-     *  answers with the nearest face but still reports the requested weight, so
-     *  the three steps would silently collapse into one. The outline in
-     *  [weightStrokePx] carries them instead, on every font. */
-    fun typeface(c: Context): Typeface? {
+    /** The typeface for [w], or null for the system default at 400. */
+    fun typeface(c: Context, w: Int = weight(c)): Typeface? {
         val base = familyFace(c)
-        val w = weight(c)
         if (w >= WEIGHT_DEFAULT) return base // 400 as it is; 500/600 via the outline
         // Lighter than the font's own weight: ask for the weight and let the
         // platform pick the Light (300) or Thin/ExtraLight (200) face it ships.
-        // A font with no lighter face answers with the regular one, so those
-        // steps then look like 400 - Android cannot thin a glyph.
         if (fontName(c) == FONT_FILE) {
             // a picked font file: only a variable font can answer with another
             // weight, through its own variation axis
@@ -110,16 +102,76 @@ object FontScale {
     @Volatile private var varFace: Typeface? = null
     @Volatile private var varKey: String = ""
 
-    /** Extra stroke (px) that thickens the glyphs for the chosen weight:
-     *  300 and 400 = the font as it is (300 is the font's own Light face, when
-     *  it has one), 500 and 600 step up from there. */
-    fun weightStrokePx(c: Context): Float {
+    /** Extra stroke (px) that thickens the glyphs for [w]: the light end comes
+     *  from the font's own faces, the heavy end from this outline. */
+    fun strokePx(c: Context, w: Int = weight(c)): Float {
         val d = c.resources.displayMetrics.density
-        return when (weight(c)) {
+        return when (w) {
             500 -> 0.45f * d
             600 -> 0.9f * d
             else -> 0f
         }
+    }
+
+    /** Extra stroke (px) for the chosen weight. */
+    fun weightStrokePx(c: Context): Float = strokePx(c, weight(c))
+
+    // ---------- which weights this font really has ----------
+
+    /** Weights this font actually renders differently from the normal face.
+     *  Measured, not asked: the platform answers with the weight it was asked
+     *  for even when the font owns no such face, so the only honest test is to
+     *  draw the same sample at each weight and compare the ink. 400 is always
+     *  there; 500 and 600 always differ because their thickness comes from the
+     *  outline; 200 and 300 survive only where the font ships those faces. */
+    fun availableWeights(c: Context): List<Int> {
+        // keyed by the font itself (not by the chosen weight, which is what we
+        // are computing)
+        val mtime = if (fontName(c) == FONT_FILE) File(c.filesDir, CUSTOM_FONT_FILE).lastModified() else 0L
+        val key = "${fontName(c)}|$mtime|${percent(c)}|${c.resources.displayMetrics.density}"
+        cachedWeights[key]?.let { return it }
+        val base = inkOf(c, WEIGHT_DEFAULT)
+        val out = WEIGHTS.filter { w -> w == WEIGHT_DEFAULT || differs(c, w, base) }
+        cachedWeights[key] = out
+        return out
+    }
+
+    private val cachedWeights = java.util.concurrent.ConcurrentHashMap<String, List<Int>>()
+
+    private const val SAMPLE = "نص Abc 123"
+
+    private fun differs(c: Context, w: Int, baseInk: Int): Boolean {
+        val ink = inkOf(c, w)
+        // a real face changes the shape, not just a pixel or two of antialiasing
+        return kotlin.math.abs(ink - baseInk) > (baseInk / 50).coerceAtLeast(8)
+    }
+
+    /** Dark pixels of [SAMPLE] drawn at weight [w]. */
+    private fun inkOf(c: Context, w: Int): Int {
+        val size = 44f
+        val paint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size
+            color = 0xFF000000.toInt()
+            typeface = typeface(c, w) ?: Typeface.DEFAULT
+            val stroke = strokePx(c, w)
+            strokeWidth = stroke
+            style = if (stroke > 0f) Paint.Style.FILL_AND_STROKE else Paint.Style.FILL
+        }
+        val width = paint.measureText(SAMPLE).toInt().coerceAtLeast(8) + 8
+        val height = (size * 1.7f).toInt().coerceAtLeast(8)
+        val bmp = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        canvas.drawColor(0xFFFFFFFF.toInt())
+        canvas.drawText(SAMPLE, 4f, size * 1.25f, paint)
+        var n = 0
+        for (y in 0 until height) for (x in 0 until width) {
+            val px = bmp.getPixel(x, y)
+            val lum = (android.graphics.Color.red(px) + android.graphics.Color.green(px) +
+                android.graphics.Color.blue(px)) / 3
+            if (lum < 235) n++
+        }
+        bmp.recycle()
+        return n
     }
 
     /** Apply the chosen weight's extra stroke to a view that draws note text. */

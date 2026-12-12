@@ -57,6 +57,21 @@ class FontWeightTest {
         assertTrue("500 vs 600: $ink", ink[3] < ink[4])
     }
 
+
+    /** His rule: a weight the font cannot show is never offered. */
+    @Test
+    fun offeredWeightsAreExactlyTheOnesThatRenderDifferently() {
+        TestKit.reset(Lang.AR, welcomeSeen = true)
+        val offered = FontScale.availableWeights(TestKit.app)
+        assertTrue("400 is always offered", 400 in offered)
+        val base = drawnInk(400)
+        for (w in FontScale.WEIGHTS) {
+            val ink = drawnInk(w)
+            val differs = kotlin.math.abs(ink - base) > (base / 50).coerceAtLeast(8)
+            assertEquals("weight $w offered=$offered ink=$ink base=$base", differs, w in offered)
+        }
+    }
+
     /** Dark pixels of the same Arabic line drawn at [weight]. */
     private fun drawnInk(weight: Int): Int {
         TestKit.reset(Lang.AR, welcomeSeen = true)

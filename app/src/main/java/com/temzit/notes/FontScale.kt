@@ -90,14 +90,9 @@ object FontScale {
      *  ships one or two weights answers with the nearest it owns. */
     private fun availableWeight(c: Context, w: Int): Int {
         if (Build.VERSION.SDK_INT < 28) return WEIGHT_DEFAULT
-        val name = when (fontName(c)) {
-            FONT_SERIF -> "serif"
-            FONT_MONO -> "monospace"
-            FONT_FILE -> null
-            else -> "sans-serif"
-        }
-        val tf = if (name != null) Typeface.create(name, w, false) else (familyFace(c) ?: return w)
-        return tf.weight
+        // a font file has no family to match against: it reports its own weight
+        if (fontName(c) == FONT_FILE) return (familyFace(c) ?: return w).weight
+        return Typeface.create(familyFace(c) ?: Typeface.DEFAULT, w, false).weight
     }
 
     /** Extra stroke (px) added to the glyphs when the font has no face as heavy

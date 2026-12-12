@@ -54,6 +54,11 @@ class ViewModeShotTest {
     fun grid() {
         TestKit.reset(Lang.AR, welcomeSeen = true)
         TestKit.seed()
+        repeat(4) { i ->
+            val n = Note(); n.title = "ملاحظة إضافية ${i + 1}"
+            n.blocks.add(Block.Text("نص إضافي لملء الشاشة حتى الحافة السفلية."))
+            Db.get(TestKit.app).insertNote(n)
+        }
         ViewMode.set(TestKit.app, ViewMode.GRID)
         snap(open(), "notes-grid.png")
     }
@@ -74,6 +79,13 @@ class ViewModeShotTest {
         // a real category chip, so the row shows what his picture shows: الكل,
         // a category, غير مصنف
         Db.get(TestKit.app).addCategory("أفكار")
+        // enough notes that a card is cut by the bottom of the screen, so the
+        // render shows content running under the bar to the very edge
+        repeat(4) { i ->
+            val n = Note(); n.title = "ملاحظة إضافية ${i + 1}"
+            n.blocks.add(Block.Text("نص إضافي لملء الشاشة حتى الحافة السفلية."))
+            Db.get(TestKit.app).insertNote(n)
+        }
         ViewMode.set(TestKit.app, ViewMode.LIST)
         snap(open(), "notes-list.png")
     }

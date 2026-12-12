@@ -121,6 +121,12 @@ class WeightShotTest {
         val s = Robolectric.buildActivity(SettingsActivity::class.java)
             .create().start().resume().visible().get()
         snapActivity(s, "weight-settings.png")
+        // the chips sit below the fold: a second shot with the weight row in view
+        val row = s.findViewById<View>(R.id.weightRow)
+        var p: android.view.ViewParent? = row.parent
+        while (p != null && p !is androidx.core.widget.NestedScrollView) p = p.parent
+        (p as? androidx.core.widget.NestedScrollView)?.scrollTo(0, (row.top - 40).coerceAtLeast(0))
+        snapActivity(s, "weight-chips.png")
     }
 }
 

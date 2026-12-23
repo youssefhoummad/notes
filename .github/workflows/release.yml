@@ -39,6 +39,7 @@ jobs:
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$APK" | grep SHA-256
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" | grep -m1 "package:"
           cp "$APK" notes-${{ github.ref_name }}.apk
       - name: Publish release
         env:

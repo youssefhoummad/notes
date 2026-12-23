@@ -238,38 +238,6 @@ class CoreTest {
     }
 
     @Test
-    fun splitEdgesTrimsNewlines() {
-        // selecting the middle line: the cut points sit on paragraph
-        // boundaries, and the separating newlines must not become blank lines
-        val text = "أول\nثاني\nثالث"
-        val start = text.indexOf("ثاني")
-        val end = start + "ثاني".length
-        val (beforeEnd, afterStart) = InlineStyles.splitEdges(text, start, end)
-        assertEquals("أول", text.substring(0, beforeEnd))
-        assertEquals("ثالث", text.substring(afterStart))
-        // cursor split with blank lines around it: both sides collapse
-        val t2 = "hello\n\nworld"
-        val (b2, a2) = InlineStyles.splitEdges(t2, 7, 7)
-        assertEquals("hello", t2.substring(0, b2))
-        assertEquals("world", t2.substring(a2))
-        // nothing to trim: edges pass through unchanged
-        val (b3, a3) = InlineStyles.splitEdges("abc", 1, 2)
-        assertEquals(1, b3)
-        assertEquals(2, a3)
-    }
-
-    @Test
-    fun inlineStyleSlice() {
-        val spans = mutableListOf<StyleRange>()
-        InlineStyles.add(spans, InlineStyles.BOLD, 2, 10)
-        val mid = InlineStyles.slice(spans, 4, 8)
-        assertEquals(1, mid.size)
-        assertEquals(0, mid[0].start)
-        assertEquals(4, mid[0].end)
-        assertEquals(0, InlineStyles.slice(spans, 10, 20).size)
-    }
-
-    @Test
     fun noteThemes() {
         // default theme on new notes, invalid indices fall back to default
         assertEquals(0, Note().theme)
@@ -321,66 +289,6 @@ class CoreTest {
         // a merge changes block count, so the DB migration rewrites only those notes
         assertEquals(1, Note.mergePlainTextBlocks(
             listOf(Block.Checklist(mutableListOf(CheckItem("task", false))))).size)
-    }
-
-    @Test
-    fun blockOpsUniformRules() {
-        // exit split: the empty lines used to exit are deleted, both sides
-        assertEquals("abc" to "", BlockOps.splitExit("abc\n\n", 4))
-        assertEquals("abc" to "def", BlockOps.splitExit("abc\n\ndef", 4))
-        assertEquals("" to "", BlockOps.splitExit("\n", 0))
-        assertEquals("" to "def", BlockOps.splitExit("\n\ndef", 1))
-        assertEquals("abc" to "", BlockOps.splitExit("abc\n\n\n", 5))
-
-        // Enter: same rule for quote and heading - empty line exits the style
-        for (styled in listOf(Block.Text("abc\n\n", quote = true), Block.Text("abc\n\n", heading = 2))) {
-            val o = BlockOps.enterOnText(styled, 4)
-            assertTrue(o.structural)
-            assertEquals(2, o.pieces.size)
-            assertEquals("abc", o.pieces[0].text)
-            assertTrue(o.pieces[0].quote == styled.quote)
-            assertEquals(styled.heading, o.pieces[0].heading)
-            assertEquals("", o.pieces[1].text)
-            assertFalse(BlockOps.isStyled(o.pieces[1]))
-        }
-        // Enter on a non-empty styled line stays a plain newline in the block
-        assertFalse(BlockOps.enterOnText(Block.Text("abc\ndef", quote = true), 3).structural)
-        // v50: Enter at the very END of a heading starts a normal paragraph
-        val he = BlockOps.enterOnText(Block.Text("Title\n", heading = 1), 5)
-        assertTrue(he.structural)
-        assertEquals(2, he.pieces.size)
-        assertEquals("Title", he.pieces[0].text)
-        assertEquals(1, he.pieces[0].heading)
-        assertEquals("", he.pieces[1].text)
-        assertFalse(BlockOps.isStyled(he.pieces[1]))
-        assertEquals(1, he.focusPiece)
-        // Enter in the MIDDLE of a heading keeps one styled block
-        assertFalse(BlockOps.enterOnText(Block.Text("Ti\ntle", heading = 1), 2).structural)
-        // the empty-line exit still wins over the end-of-heading rule
-        val ee = BlockOps.enterOnText(Block.Text("abc\n\n", heading = 2), 4)
-        assertTrue(ee.structural)
-        assertEquals("abc", ee.pieces[0].text)
-        // Enter in a plain paragraph is never structural
-        assertFalse(BlockOps.enterOnText(Block.Text("abc\n\ndef"), 4).structural)
-
-        // Backspace at start: styled block becomes a plain paragraph, text kept
-        val h = Block.Text("عنوان", heading = 1)
-        assertTrue(BlockOps.clearParagraphStyles(h))
-        assertFalse(BlockOps.isStyled(h))
-        assertEquals("عنوان", h.text)
-        assertFalse(BlockOps.clearParagraphStyles(Block.Text("plain")))
-
-        // Converting a full line to a list keeps ALL its text (no lost words)
-        val pieces = BlockOps.convertToList(Block.Text("hello world"), "hello world", 5, 5, Block.Checklist.KIND_BULLET)
-        assertEquals(1, pieces.size)
-        val cl = pieces[0] as Block.Checklist
-        assertEquals(listOf("hello world"), cl.items.map { it.text })
-        // multi-line selection becomes multiple items, text before/after kept
-        val p2 = BlockOps.convertToList(Block.Text("top\none two\nthree\nend"), "top\none two\nthree\nend", 4, 15, Block.Checklist.KIND_CHECK)
-        assertEquals(3, p2.size)
-        assertEquals("top", (p2[0] as Block.Text).text)
-        assertEquals(listOf("one two", "three"), (p2[1] as Block.Checklist).items.map { it.text })
-        assertEquals("end", (p2[2] as Block.Text).text)
     }
 
     @Test
@@ -459,95 +367,6 @@ class CoreTest {
         assertFalse(u2.canUndo())
     }
 
-    // ---------- list editing ----------
-
-    private fun checklistOf(vararg items: String) =
-        Block.Checklist(items.map { CheckItem(it, false) }.toMutableList())
-
-    @Test
-    fun listEditingEnter() {
-        // Enter on a non-empty item inserts a new item below it
-        val blocks = mutableListOf<Block>(Block.Text("t"), checklistOf("a", "b"))
-        val o = ListEditing.enterOnItem(blocks, Note.TYPE_NOTE, blocks[1] as Block.Checklist, 0)
-        assertEquals(3, (blocks[1] as Block.Checklist).items.size)
-        assertEquals("", (blocks[1] as Block.Checklist).items[1].text)
-        assertEquals(1, o.focusBlock)
-        assertEquals(1, o.focusItem)
-
-        // Enter on an empty item leaves the list: empty item removed, cursor to a text block
-        val b2 = mutableListOf<Block>(Block.Text("t"), checklistOf("a", ""))
-        val o2 = ListEditing.enterOnItem(b2, Note.TYPE_NOTE, b2[1] as Block.Checklist, 1)
-        // last item left: the paragraph lands BELOW the list, never above it
-        assertEquals(1, (b2[1] as Block.Checklist).items.size)
-        assertEquals(3, b2.size)
-        assertEquals("", (b2[2] as Block.Text).text)
-        assertEquals(2, o2.focusBlock)
-        assertEquals(ListEditing.FOCUS_BLOCK_ITSELF, o2.focusItem)
-
-        // in a task, Enter on the only empty item removes the block and focuses the title
-        val b3 = mutableListOf<Block>(checklistOf(""))
-        val o3 = ListEditing.enterOnItem(b3, Note.TYPE_TASK, b3[0] as Block.Checklist, 0)
-        assertTrue(b3.isEmpty())
-        assertTrue(o3.focusTitle)
-        assertEquals(ListEditing.NO_FOCUS, o3.focusBlock)
-    }
-
-    @Test
-    fun listEditingBackspaceOnItem() {
-        // note + non-blank item: converts to a text block
-        val b1 = mutableListOf<Block>(Block.Text("t"), checklistOf("a", "b"))
-        val o1 = ListEditing.backspaceOnItem(b1, Note.TYPE_NOTE, b1[1] as Block.Checklist, 1)
-        // non-first item merges into the previous item (order preserved)
-        assertEquals("ab", (b1[1] as Block.Checklist).items[0].text)
-        assertEquals(1, (b1[1] as Block.Checklist).items.size)
-        assertEquals(1, o1.focusBlock)
-        assertEquals(0, o1.focusItem)
-        assertEquals(1, o1.sel)
-
-        // note + blank item in the middle: removed, cursor to end of previous item
-        val b2 = mutableListOf<Block>(checklistOf("aa", "", "cc"))
-        val o2 = ListEditing.backspaceOnItem(b2, Note.TYPE_NOTE, b2[0] as Block.Checklist, 1)
-        assertEquals(2, (b2[0] as Block.Checklist).items.size)
-        assertEquals(0, o2.focusItem)
-        assertEquals(2, o2.sel)
-
-        // note + blank last item of the list: block becomes an empty text block
-        val b3 = mutableListOf<Block>(checklistOf(""))
-        val o3 = ListEditing.backspaceOnItem(b3, Note.TYPE_NOTE, b3[0] as Block.Checklist, 0)
-        assertEquals(1, b3.size)
-        assertTrue(b3[0] is Block.Text)
-        assertEquals(0, o3.focusBlock)
-
-        // task item (even non-blank): just removed; last item removes the block with no focus
-        val b4 = mutableListOf<Block>(checklistOf(""))
-        val o4 = ListEditing.backspaceOnItem(b4, Note.TYPE_TASK, b4[0] as Block.Checklist, 0)
-        assertTrue(b4.isEmpty())
-        assertEquals(ListEditing.NO_FOCUS, o4.focusBlock)
-        // a task item with text is never deleted by Backspace at its start
-        val b5 = mutableListOf<Block>(checklistOf("a"))
-        ListEditing.backspaceOnItem(b5, Note.TYPE_TASK, b5[0] as Block.Checklist, 0)
-        assertEquals("a", (b5[0] as Block.Checklist).items[0].text)
-    }
-
-    @Test
-    fun listEditingReplaceItemWithBlock() {
-        val list = checklistOf("a", "b", "c")
-        val blocks = mutableListOf<Block>(Block.Text("t"), list)
-        val bi = ListEditing.replaceItemWithBlock(blocks, list, 1)
-        assertEquals(1, bi)
-        assertEquals("b", (blocks[1] as Block.Text).text)
-        assertEquals(2, (blocks[2] as Block.Checklist).items.size)
-        // replacing the last remaining item removes the list block entirely
-        val l2 = checklistOf("solo")
-        val b2 = mutableListOf<Block>(l2)
-        val bi2 = ListEditing.replaceItemWithBlock(b2, l2, 0)
-        assertEquals(0, bi2)
-        assertEquals(1, b2.size)
-        assertEquals("solo", (b2[0] as Block.Text).text)
-    }
-
-    // ---------- markdown paste ----------
-
     @Test
     fun markdownLooksLikeMarkdown() {
         assertTrue(Markdown.looksLikeMarkdown("**bold**"))
@@ -606,44 +425,6 @@ class CoreTest {
         assertEquals(1, b3.size)
         assertEquals("just a line", (b3[0] as Block.Text).text)
     }
-
-    @Test
-    fun listEditingBackspaceAtTextStart() {
-        // index 0 is not consumable
-        val b0 = mutableListOf<Block>(Block.Text("a"))
-        assertFalse(ListEditing.backspaceAtTextStart(b0, 0).consumed)
-
-        // non-empty text after a non-text block is not consumable
-        val b1 = mutableListOf<Block>(Block.Image("x.png"), Block.Text("a"))
-        assertFalse(ListEditing.backspaceAtTextStart(b1, 1).consumed)
-
-        // empty text block is removed and focus goes to the previous block
-        val b2 = mutableListOf<Block>(Block.Text("a"), Block.Text(""))
-        val o2 = ListEditing.backspaceAtTextStart(b2, 1)
-        assertTrue(o2.consumed)
-        assertEquals(1, b2.size)
-        assertEquals(0, o2.focusBlock)
-        assertEquals(ListEditing.FOCUS_BLOCK_ITSELF, o2.focusItem)
-
-        // empty text after a checklist focuses its last item
-        val b3 = mutableListOf<Block>(checklistOf("a", "b"), Block.Text(""))
-        val o3 = ListEditing.backspaceAtTextStart(b3, 1)
-        assertEquals(1, o3.focusItem)
-
-        // non-empty text merges into the previous text block with span offsets
-        val prev = Block.Text("ab")
-        val cur = Block.Text("cd")
-        cur.spans.add(StyleRange(0, 1, "b"))
-        val b4 = mutableListOf<Block>(prev, cur)
-        val o4 = ListEditing.backspaceAtTextStart(b4, 1)
-        assertTrue(o4.consumed)
-        assertEquals(1, b4.size)
-        assertEquals("abcd", prev.text)
-        assertEquals(2, o4.sel)
-        assertEquals(StyleRange(2, 3, "b"), prev.spans[0])
-    }
-
-    // ---------- v43: richer inline markdown ----------
 
     @Test
     fun spansToMarkdownInlineStyles() {

@@ -426,12 +426,23 @@ class MainActivity : BaseActivity() {
         lifecycleScope.launch {
             // queued behind any save still in flight, so the list never shows
             // the state from before the note that was just edited
-            val (cats, notes, tasks) = withContext(Dispatchers.IO) {
+            val state = withContext(Dispatchers.IO) {
                 DbIo.await {
                     val db = Db.get(this@MainActivity)
-                    Triple(db.categories(), db.listNotes(filterCat, Note.TYPE_NOTE), db.taskNotes())
+                    val cats = db.categories()
+                    // a category deleted while it was the active filter must not
+                    // leave the list filtered by an id that no longer exists:
+                    // an empty screen with no chip selected
+                    val asked = filterCat
+                    val effective = if (asked != null && asked != 0L &&
+                        cats.none { it.first == asked }) null else asked
+                    ListState(cats, db.listNotes(effective, Note.TYPE_NOTE), db.taskNotes(), effective)
                 }
             }
+            val cats = state.categories
+            val notes = state.notes
+            val tasks = state.tasks
+            if (state.filter != filterCat) filterCat = state.filter
             if (cats != categories) {
                 categories = cats
                 buildChips(scrollToStart = true)
@@ -523,6 +534,15 @@ class MainActivity : BaseActivity() {
         startActivity(Intent(this, SurfaceEditorActivity::class.java)
             .putExtra("note_id", id).putExtra("is_new", isNew))
     }
+
+    /** One read of everything the list screen shows, taken on the writer
+     *  thread so it can never straddle a save. */
+    private class ListState(
+        val categories: List<Pair<Long, String>>,
+        val notes: List<Note>,
+        val tasks: List<Note>,
+        val filter: Long?
+    )
 
     private fun confirmDeleteTask(note: Note) {
         val d = AlertDialog.Builder(this)

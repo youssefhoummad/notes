@@ -36,7 +36,7 @@ class SingleSurfaceEditText @JvmOverloads constructor(
     /** Fired after any content change (host: snapshots, meta, save). */
     var onContentChanged: (() -> Unit)? = null
 
-    /** Paste hooks (same contract as the block editor's PasteEditText): the
+    /** Paste hooks: the
      *  committed text is null on the context-menu path; return true when the
      *  host handled it. Images arrive through onPasteUri. */
     var onPasteText: ((committed: String?) -> Boolean)? = null

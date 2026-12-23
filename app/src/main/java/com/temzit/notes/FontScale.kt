@@ -40,13 +40,6 @@ object FontScale {
     fun fontName(c: Context): String =
         c.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("font", FONT_DEFAULT) ?: FONT_DEFAULT
 
-    /** Key that changes whenever text appearance should be rebuilt. */
-    fun appearanceKey(c: Context): String {
-        val f = fontName(c)
-        val mtime = if (f == FONT_FILE) File(c.filesDir, CUSTOM_FONT_FILE).lastModified() else 0L
-        return "${percent(c)}|$f|$mtime|${weight(c)}"
-    }
-
     private fun scaled(c: Context, base: Float): Float = base * percent(c) / 100f
 
     fun body(c: Context): Float = scaled(c, 17f)

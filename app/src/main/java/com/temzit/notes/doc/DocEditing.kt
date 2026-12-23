@@ -3,7 +3,6 @@ package com.temzit.notes.doc
 import android.graphics.Typeface
 import android.text.Editable
 import android.text.SpannableStringBuilder
-import com.temzit.notes.BlockOps
 import android.text.Spanned
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
@@ -13,7 +12,7 @@ import com.temzit.notes.InlineStyles
 
 /**
  * Editing operations on the single-surface document, ported from the block
- * editor's ListEditing / BlockOps rules so behavior matches exactly. Pure
+ * editor's rules so behavior matches exactly. Pure
  * functions over the Editable: the view only intercepts keys and calls these.
  *
  * Line convention: a line is [lineStart, lineEnd) text plus its newline at
@@ -26,12 +25,26 @@ object DocEditing {
     /** paragraph/list spans: text typed at their start belongs to them */
     private const val FP = Spanned.SPAN_INCLUSIVE_EXCLUSIVE
 
-    fun lineStart(s: CharSequence, pos: Int): Int = ListEditingLineStart(s, pos)
-
-    private fun ListEditingLineStart(s: CharSequence, pos: Int): Int {
+    fun lineStart(s: CharSequence, pos: Int): Int {
         var i = pos.coerceIn(0, s.length)
         while (i > 0 && s[i - 1] != '\n') i--
         return i
+    }
+
+    /** Paragraph-level styles a text block can carry. */
+    fun isStyled(b: Block.Text): Boolean =
+        b.heading > 0 || b.quote || b.bold || b.italic || b.strike
+
+    /** The space just typed at [sp] completes a list shortcut at the start of
+     *  its line: "1." / "12." (numbered) or "-" / "*" / "•" (bullet). Returns
+     *  the list kind, or null when it is an ordinary space. */
+    fun listPrefixKind(s: CharSequence, sp: Int): Int? {
+        val ls = lineStart(s, sp)
+        val pre = s.subSequence(ls, sp).toString()
+        if (pre == "-" || pre == "*" || pre == "\u2022") return Block.Checklist.KIND_BULLET
+        if (pre.length in 2..4 && pre.endsWith(".") &&
+            pre.dropLast(1).all { it in '0'..'9' || it in '\u0660'..'\u0669' }) return Block.Checklist.KIND_NUMBER
+        return null
     }
 
     /** End of the line containing [pos], excluding its newline. */
@@ -100,19 +113,6 @@ object DocEditing {
         val le = spanEnd(doc, lineEnd(doc, e))
         if (hasPara(doc, ls, lineEnd(doc, e), QuoteSpan::class.java)) removeSpans(doc, QuoteSpan::class.java, ls, le)
         else addPara(doc, QuoteSpan(), ls, le)
-    }
-
-    /** Paragraph-wide bold/italic/strike toggle on the line(s) in [s, e). */
-    fun toggleParaStyle(doc: Editable, s: Int, e: Int, kind: String) {
-        val ls = lineStart(doc, s)
-        val le = spanEnd(doc, lineEnd(doc, e))
-        val (clazz, make) = when (kind) {
-            InlineStyles.BOLD -> ParaBoldSpan::class.java to { ParaBoldSpan() }
-            InlineStyles.ITALIC -> ParaItalicSpan::class.java to { ParaItalicSpan() }
-            else -> ParaStrikeSpan::class.java to { ParaStrikeSpan() }
-        }
-        if (hasPara(doc, ls, lineEnd(doc, e), clazz)) removeSpans(doc, clazz, ls, le)
-        else addPara(doc, make(), ls, le)
     }
 
     /** عادي: strip every paragraph and inline style from the line(s) in [s, e). */
@@ -296,7 +296,7 @@ object DocEditing {
         val styled = lineIsStyled(doc, ls, p)
         if (styled) {
             if (p == ls) {
-                // Enter on an EMPTY styled line: exit the style (BlockOps) -
+                // Enter on an EMPTY styled line: exit the style -
                 // text before stays styled, what follows becomes plain, and
                 // the empty exit lines are removed.
                 val paraEnd = paraStyleEnd(doc, ls, p)
@@ -413,7 +413,7 @@ object DocEditing {
      *  item of that kind. [sp] is the index of the just-typed space. Returns
      *  the list kind applied, or null. */
     fun applyListPrefix(doc: Editable, sp: Int): Int? {
-        val kind = com.temzit.notes.ListEditing.listPrefixKind(doc, sp) ?: return null
+        val kind = listPrefixKind(doc, sp) ?: return null
         val ls = lineStart(doc, sp)
         doc.delete(ls, sp + 1)
         setList(doc, ls, ls, kind)
@@ -554,7 +554,7 @@ object DocEditing {
         val z = maxOf(s, e).coerceIn(0, doc.length)
         if (z > a) doc.delete(a, z)
         val src = DocConverter.toDoc(blocks)
-        val single = blocks.size == 1 && blocks[0] is Block.Text && !BlockOps.isStyled(blocks[0] as Block.Text)
+        val single = blocks.size == 1 && blocks[0] is Block.Text && !isStyled(blocks[0] as Block.Text)
         if (single) {
             val inline = SpannableStringBuilder(src, 0, src.length - 1) // drop terminator
             doc.insert(a, inline)

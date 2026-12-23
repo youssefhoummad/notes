@@ -79,27 +79,6 @@ object InlineStyles {
         if (covered(spans, kind, s, e)) remove(spans, kind, s, e) else add(spans, kind, s, e)
     }
 
-    /** Extract the spans overlapping [s, e), shifted so position s becomes 0. */
-    fun slice(spans: List<StyleRange>, s: Int, e: Int): MutableList<StyleRange> {
-        val out = mutableListOf<StyleRange>()
-        for (r in spans) {
-            val a = maxOf(r.start, s); val z = minOf(r.end, e)
-            if (z > a) out.add(StyleRange(a - s, z - s, r.kind))
-        }
-        return out
-    }
-
-    /** When a text block is split around [s, e), the separating newlines next to
-     *  the cut would become visible blank lines in the new blocks. Returns the
-     *  adjusted (beforeEnd, afterStart) with those newlines absorbed. */
-    fun splitEdges(text: String, s: Int, e: Int): Pair<Int, Int> {
-        var beforeEnd = s.coerceIn(0, text.length)
-        while (beforeEnd > 0 && text[beforeEnd - 1] == '\n') beforeEnd--
-        var afterStart = e.coerceIn(0, text.length)
-        while (afterStart < text.length && text[afterStart] == '\n') afterStart++
-        return beforeEnd to afterStart
-    }
-
     /** Word boundaries around pos: letters/digits in any script (incl. Arabic). */
     fun wordAround(text: String, pos: Int): Pair<Int, Int> {
         var s = pos.coerceIn(0, text.length)

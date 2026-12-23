@@ -52,7 +52,11 @@ class DrawingView @JvmOverloads constructor(
                 invalidate()
                 return true
             }
-            MotionEvent.ACTION_UP -> {
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                // a cancelled gesture (a system back-swipe or another view
+                // taking over) keeps the ink that was already drawn: dropping
+                // it lost the whole drawing, and isBlank() then discarded the
+                // page on save
                 current?.let { strokes.add(it) }
                 current = null
                 invalidate()

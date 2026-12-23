@@ -82,7 +82,9 @@ class MainActivity : BaseActivity() {
 
         // collect orphaned media at startup (crash/interrupted save leftovers);
         // gc never touches files younger than 10 minutes
-        lifecycleScope.launch(Dispatchers.IO) { MediaFiles.gc(this@MainActivity, Db.get(this@MainActivity)) }
+        lifecycleScope.launch(Dispatchers.IO) {
+            DbIo.await { MediaFiles.gc(this@MainActivity, Db.get(this@MainActivity)) }
+        }
 
         recycler = findViewById(R.id.recycler)
         emptyView = findViewById(R.id.emptyView)
@@ -110,7 +112,7 @@ class MainActivity : BaseActivity() {
                 // save first, then reload: a fully-checked task sinks to the bottom
                 note.updated = System.currentTimeMillis()
                 lifecycleScope.launch {
-                    withContext(Dispatchers.IO) { Db.get(this@MainActivity).updateNote(note) }
+                    withContext(Dispatchers.IO) { DbIo.await { Db.get(this@MainActivity).updateNote(note) } }
                     reload()
                 }
             },
@@ -139,11 +141,15 @@ class MainActivity : BaseActivity() {
         fab.setOnClickListener { createNote() }
         applyFabAccent()
         // v48: one-time remap of stored note themes onto the new palette
-        lifecycleScope.launch(Dispatchers.IO) { Db.get(this@MainActivity).migrateThemesV2(this@MainActivity) }
+        lifecycleScope.launch(Dispatchers.IO) {
+            DbIo.await { Db.get(this@MainActivity).migrateThemesV2(this@MainActivity) }
+        }
         // bin housekeeping on every cold start: purge items past their 30 days
         lifecycleScope.launch(Dispatchers.IO) {
-            val db = Db.get(this@MainActivity)
-            if (db.purgeExpired() > 0) MediaFiles.gc(this@MainActivity, db)
+            DbIo.await {
+                val db = Db.get(this@MainActivity)
+                if (db.purgeExpired() > 0) MediaFiles.gc(this@MainActivity, db)
+            }
         }
 
         findViewById<ImageButton>(R.id.btnSelClose).setOnClickListener { notesAdapter.clearSelection() }
@@ -195,13 +201,15 @@ class MainActivity : BaseActivity() {
         val subject = i.getStringExtra(Intent.EXTRA_SUBJECT)?.trim() ?: ""
         lifecycleScope.launch {
             val id = withContext(Dispatchers.IO) {
-                val n = Note()
-                n.title = subject
-                n.blocks.add(Block.Text(text))
-                // like a manual create: a selected category chip applies
-                if (filterCat != null) n.categoryId = filterCat!!
-                Db.get(this@MainActivity).insertNote(n)
-                n.id
+                DbIo.await {
+                    val n = Note()
+                    n.title = subject
+                    n.blocks.add(Block.Text(text))
+                    // like a manual create: a selected category chip applies
+                    if (filterCat != null) n.categoryId = filterCat!!
+                    Db.get(this@MainActivity).insertNote(n)
+                    n.id
+                }
             }
             openEditor(id, isNew = true)
         }
@@ -251,11 +259,13 @@ class MainActivity : BaseActivity() {
                 // before the move lands and snap it back to the old category
                 lifecycleScope.launch {
                     withContext(Dispatchers.IO) {
-                        val db = Db.get(this@MainActivity)
-                        targets.forEach {
-                            it.categoryId = catId
-                            it.updated = System.currentTimeMillis()
-                            db.updateNote(it)
+                        DbIo.await {
+                            val db = Db.get(this@MainActivity)
+                            targets.forEach {
+                                it.categoryId = catId
+                                it.updated = System.currentTimeMillis()
+                                db.updateNote(it)
+                            }
                         }
                     }
                     notesAdapter.clearSelection()
@@ -273,7 +283,7 @@ class MainActivity : BaseActivity() {
         if (targets.isEmpty()) return
         lifecycleScope.launch {
             val pinned = withContext(Dispatchers.IO) {
-                NotePins.apply(Db.get(this@MainActivity), targets)
+                DbIo.await { NotePins.apply(Db.get(this@MainActivity), targets) }
             }
             notesAdapter.clearSelection()
             reload()
@@ -301,8 +311,10 @@ class MainActivity : BaseActivity() {
             .setPositiveButton(R.string.delete) { _, _ ->
                 lifecycleScope.launch {
                     withContext(Dispatchers.IO) {
-                        val db = Db.get(this@MainActivity)
-                        targets.forEach { db.trashNote(it.id) }
+                        DbIo.await {
+                            val db = Db.get(this@MainActivity)
+                            targets.forEach { db.trashNote(it.id) }
+                        }
                     }
                     notesAdapter.clearSelection()
                     reload()
@@ -412,9 +424,13 @@ class MainActivity : BaseActivity() {
 
     private fun reload() {
         lifecycleScope.launch {
+            // queued behind any save still in flight, so the list never shows
+            // the state from before the note that was just edited
             val (cats, notes, tasks) = withContext(Dispatchers.IO) {
-                val db = Db.get(this@MainActivity)
-                Triple(db.categories(), db.listNotes(filterCat, Note.TYPE_NOTE), db.taskNotes())
+                DbIo.await {
+                    val db = Db.get(this@MainActivity)
+                    Triple(db.categories(), db.listNotes(filterCat, Note.TYPE_NOTE), db.taskNotes())
+                }
             }
             if (cats != categories) {
                 categories = cats
@@ -486,16 +502,18 @@ class MainActivity : BaseActivity() {
     private fun createNote() {
         lifecycleScope.launch {
             val id = withContext(Dispatchers.IO) {
-                val n = Note()
-                if (modeTasks) {
-                    n.type = Note.TYPE_TASK
-                    n.blocks.add(Block.Checklist(mutableListOf(CheckItem("", false))))
-                } else if (filterCat != null) {
-                    // a note created while a category chip is selected starts in it
-                    n.categoryId = filterCat!!
+                DbIo.await {
+                    val n = Note()
+                    if (modeTasks) {
+                        n.type = Note.TYPE_TASK
+                        n.blocks.add(Block.Checklist(mutableListOf(CheckItem("", false))))
+                    } else if (filterCat != null) {
+                        // a note created while a category chip is selected starts in it
+                        n.categoryId = filterCat!!
+                    }
+                    Db.get(this@MainActivity).insertNote(n)
+                    n.id
                 }
-                Db.get(this@MainActivity).insertNote(n)
-                n.id
             }
             openEditor(id, isNew = true)
         }
@@ -512,7 +530,7 @@ class MainActivity : BaseActivity() {
             .setPositiveButton(R.string.delete) { _, _ ->
                 lifecycleScope.launch {
                     withContext(Dispatchers.IO) {
-                        Db.get(this@MainActivity).trashNote(note.id)
+                        DbIo.await { Db.get(this@MainActivity).trashNote(note.id) }
                     }
                     reload()
                 }

@@ -34,7 +34,7 @@ class BinActivity : BaseActivity() {
         adapter = BinAdapter(
             onRestore = { n ->
                 lifecycleScope.launch {
-                    withContext(Dispatchers.IO) { Db.get(this@BinActivity).restoreNote(n.id) }
+                    withContext(Dispatchers.IO) { DbIo.await { Db.get(this@BinActivity).restoreNote(n.id) } }
                     reload()
                 }
             },
@@ -44,9 +44,11 @@ class BinActivity : BaseActivity() {
                     .setPositiveButton(R.string.delete) { _, _ ->
                         lifecycleScope.launch {
                             withContext(Dispatchers.IO) {
-                                val db = Db.get(this@BinActivity)
-                                db.deleteNote(n.id)
-                                MediaFiles.gc(this@BinActivity, db)
+                                DbIo.await {
+                                    val db = Db.get(this@BinActivity)
+                                    db.deleteNote(n.id)
+                                    MediaFiles.gc(this@BinActivity, db)
+                                }
                             }
                             reload()
                         }
@@ -64,9 +66,11 @@ class BinActivity : BaseActivity() {
                 .setPositiveButton(R.string.empty_bin) { _, _ ->
                     lifecycleScope.launch {
                         withContext(Dispatchers.IO) {
-                            val db = Db.get(this@BinActivity)
-                            db.emptyTrash()
-                            MediaFiles.gc(this@BinActivity, db)
+                            DbIo.await {
+                                val db = Db.get(this@BinActivity)
+                                db.emptyTrash()
+                                MediaFiles.gc(this@BinActivity, db)
+                            }
                         }
                         reload()
                     }
@@ -86,10 +90,12 @@ class BinActivity : BaseActivity() {
     private fun reload() {
         lifecycleScope.launch {
             val items = withContext(Dispatchers.IO) {
-                val db = Db.get(this@BinActivity)
-                // aged-out items disappear on their own, their media with them
-                if (db.purgeExpired() > 0) MediaFiles.gc(this@BinActivity, db)
-                db.listDeleted()
+                DbIo.await {
+                    val db = Db.get(this@BinActivity)
+                    // aged-out items disappear on their own, their media with them
+                    if (db.purgeExpired() > 0) MediaFiles.gc(this@BinActivity, db)
+                    db.listDeleted()
+                }
             }
             adapter.submit(items)
             findViewById<TextView>(R.id.binEmpty).visibility =

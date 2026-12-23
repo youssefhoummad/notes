@@ -115,7 +115,11 @@ class SurfaceEditorActivity : BaseActivity() {
 
         val id = intent.getLongExtra("note_id", 0L)
         lifecycleScope.launch {
-            val loaded = withContext(Dispatchers.IO) { Db.get(this@SurfaceEditorActivity).noteById(id) }
+            // queued behind any save still in flight: opening a note straight
+            // after leaving it must not read the row from before that save
+            val loaded = withContext(Dispatchers.IO) {
+                DbIo.await { Db.get(this@SurfaceEditorActivity).noteById(id) }
+            }
             note = loaded ?: Note()
             if (note.blocks.size > 1) {
                 val lastIdx = note.blocks.size - 1
@@ -124,7 +128,9 @@ class SurfaceEditorActivity : BaseActivity() {
                 }.toMutableList()
             }
             if (note.blocks.isEmpty()) note.blocks.add(Block.Text(""))
-            withContext(Dispatchers.IO) { categories = Db.get(this@SurfaceEditorActivity).categories() }
+            withContext(Dispatchers.IO) {
+                categories = DbIo.await { Db.get(this@SurfaceEditorActivity).categories() }
+            }
 
             if (note.type == Note.TYPE_TASK) {
                 findViewById<View>(R.id.toolbar).visibility = View.GONE

@@ -30,7 +30,9 @@ class SettingsActivity : BaseActivity() {
         if (uri != null) {
             lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) {
-                    Markdown.export(this@SettingsActivity, Db.get(this@SettingsActivity).listNotes(null), uri)
+                    DbIo.await {
+                        Markdown.export(this@SettingsActivity, Db.get(this@SettingsActivity).listNotes(null), uri)
+                    }
                 }
                 Toast.makeText(this@SettingsActivity, if (ok) R.string.export_done else R.string.cancel, Toast.LENGTH_LONG).show()
             }
@@ -254,7 +256,9 @@ class SettingsActivity : BaseActivity() {
 
     private fun runImport(uri: Uri) {
         lifecycleScope.launch {
-            val count = withContext(Dispatchers.IO) { Markdown.import(this@SettingsActivity, uri, Db.get(this@SettingsActivity)) }
+            val count = withContext(Dispatchers.IO) {
+                DbIo.await { Markdown.import(this@SettingsActivity, uri, Db.get(this@SettingsActivity)) }
+            }
             if (count > 0) {
                 Toast.makeText(this@SettingsActivity, getString(R.string.import_done, count), Toast.LENGTH_LONG).show()
             } else {

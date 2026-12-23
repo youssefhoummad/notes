@@ -118,11 +118,14 @@ class Db private constructor(context: Context) :
         return n.id
     }
 
+    /** Saves a note's content and its own attributes. The bin state is NOT
+     *  written here: trashNote/restoreNote own it, so a save that was already
+     *  in flight when the note was deleted can no longer bring it back. */
     fun updateNote(n: Note) {
         val v = ContentValues().apply {
             put("title", n.title); put("blocks", n.blocksJson())
             put("category", n.categoryId); put("updated", n.updated)
-            put("type", n.type); put("theme", n.theme); put("deleted", n.deletedAt)
+            put("type", n.type); put("theme", n.theme)
             put("pinned", if (n.pinned) 1 else 0)
         }
         writableDatabase.update("notes", v, "id = ?", arrayOf(n.id.toString()))

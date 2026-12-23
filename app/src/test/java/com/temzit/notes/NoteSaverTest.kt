@@ -79,4 +79,62 @@ class NoteSaverTest {
         NoteSaver.save(ctx, n)
         assertEquals(0, awaitRows(db, 0).size)
     }
+
+    /** Deleting a note from the editor moves it to the bin and finishes the
+     *  screen; the pause-save that follows must not bring it back. */
+    @Test
+    fun trashedNoteStaysInTheBinAfterTheEditorSavesItAgain() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val db = Db.get(ctx)
+        val n = Note(title = "قبل الحذف")
+        n.blocks.add(Block.Text("نص"))
+        db.insertNote(n)
+        // the editor holds this object; deleting moves the row to the bin
+        db.trashNote(n.id)
+        // ...and leaving the screen saves the note as it was held in memory
+        NoteSaver.save(ctx, n)
+        Thread.sleep(400)
+        assertEquals(0, db.listNotes(null).size)
+        val bin = db.listDeleted()
+        assertEquals(1, bin.size)
+        assertEquals(n.id, bin[0].id)
+    }
+
+    /** Two saves in a row: the newer content must be the one on disk, whatever
+     *  order the two writer threads used to finish in. */
+    @Test
+    fun theNewestSaveWinsWhenTwoArriveTogether() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val db = Db.get(ctx)
+        val n = Note(title = "v1")
+        n.blocks.add(Block.Text("first"))
+        db.insertNote(n)
+        n.title = "v2"
+        n.blocks.clear()
+        n.blocks.add(Block.Text("second"))
+        NoteSaver.save(ctx, n)
+        n.title = "v3"
+        n.blocks.clear()
+        n.blocks.add(Block.Text("third"))
+        NoteSaver.save(ctx, n)
+        Thread.sleep(500)
+        val row = db.noteById(n.id)!!
+        assertEquals("v3", row.title)
+        assertEquals("third", (row.blocks[0] as Block.Text).text)
+    }
+
+    /** A new note saved twice before the first write lands is one row, not two. */
+    @Test
+    fun twoSavesOfANewNoteInsertOneRow() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val db = Db.get(ctx)
+        val n = Note(title = "جديدة")
+        n.blocks.add(Block.Text("نص"))
+        NoteSaver.save(ctx, n)
+        NoteSaver.save(ctx, n)
+        Thread.sleep(500)
+        val rows = db.listNotes(null)
+        assertEquals(1, rows.size)
+        assertEquals("جديدة", rows[0].title)
+    }
 }

@@ -23,10 +23,12 @@ class AudioController(private val context: Context) {
      *  released, the partial file deleted, and false returned. */
     fun startRecording(): Boolean {
         val name = MediaFiles.newName("m4a")
+        var opened: MediaRecorder? = null
         try {
             val f = MediaFiles.file(context, name)
             val r = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context)
                 else @Suppress("DEPRECATION") MediaRecorder()
+            opened = r
             r.setAudioSource(MediaRecorder.AudioSource.MIC)
             r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -39,8 +41,10 @@ class AudioController(private val context: Context) {
             recordingName = name
             return true
         } catch (e: Exception) {
-            // never leak the recorder or the partial file on failure
-            try { recorder?.release() } catch (_: Exception) {}
+            // never leak the recorder or the partial file on failure: a
+            // recorder that was never handed over still holds the microphone
+            // until it is released, and then no later recording can start
+            try { opened?.release() } catch (_: Exception) {}
             recorder = null
             recordingName = null
             MediaFiles.file(context, name).delete()
@@ -82,8 +86,10 @@ class AudioController(private val context: Context) {
     /** Plays the clip at [path]; [onComplete] fires when playback ends on its
      *  own. Returns false when the clip cannot be played. */
     fun play(path: String, onComplete: () -> Unit): Boolean {
+        var opened: MediaPlayer? = null
         return try {
             val p = MediaPlayer()
+            opened = p
             p.setDataSource(MediaFiles.file(context, path).absolutePath)
             p.prepare()
             p.start()
@@ -93,7 +99,12 @@ class AudioController(private val context: Context) {
                 stopPlayer()
             }
             true
-        } catch (_: Exception) { false }
+        } catch (_: Exception) {
+            // a player that failed before it was handed over keeps its native
+            // decoder: release it, or a run of unreadable clips leaks them
+            try { opened?.release() } catch (_: Exception) {}
+            false
+        }
     }
 
     fun stopPlayer() {

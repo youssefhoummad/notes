@@ -34,7 +34,7 @@ class CategoriesActivity : BaseActivity() {
             // before the change lands and show the stale name/count
             onRename = { id, old -> nameDialog(getString(R.string.rename), old) { name ->
                 lifecycleScope.launch {
-                    withContext(Dispatchers.IO) { Db.get(this@CategoriesActivity).renameCategory(id, name) }
+                    withContext(Dispatchers.IO) { DbIo.await { Db.get(this@CategoriesActivity).renameCategory(id, name) } }
                     reload()
                 }
             } },
@@ -43,7 +43,7 @@ class CategoriesActivity : BaseActivity() {
                     .setMessage(R.string.delete_category_confirm)
                     .setPositiveButton(R.string.delete) { _, _ ->
                         lifecycleScope.launch {
-                            withContext(Dispatchers.IO) { Db.get(this@CategoriesActivity).deleteCategory(id) }
+                            withContext(Dispatchers.IO) { DbIo.await { Db.get(this@CategoriesActivity).deleteCategory(id) } }
                             reload()
                         }
                     }
@@ -57,7 +57,7 @@ class CategoriesActivity : BaseActivity() {
         findViewById<TextView>(R.id.btnAddCat).setOnClickListener {
             nameDialog(getString(R.string.add_category), "") { name ->
                 lifecycleScope.launch {
-                    withContext(Dispatchers.IO) { Db.get(this@CategoriesActivity).addCategory(name) }
+                    withContext(Dispatchers.IO) { DbIo.await { Db.get(this@CategoriesActivity).addCategory(name) } }
                     reload()
                 }
             }
@@ -74,8 +74,10 @@ class CategoriesActivity : BaseActivity() {
     private fun reload() {
         lifecycleScope.launch {
             val (cats, counts) = withContext(Dispatchers.IO) {
-                val db = Db.get(this@CategoriesActivity)
-                db.categories() to db.categoryCounts()
+                DbIo.await {
+                    val db = Db.get(this@CategoriesActivity)
+                    db.categories() to db.categoryCounts()
+                }
             }
             adapter.submit(cats, counts)
         }

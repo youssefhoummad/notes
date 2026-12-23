@@ -26,6 +26,8 @@ DELETE = "حذف"
 OK = "حسنا"
 ALL = "الكل"
 BIN_TITLE = "سلة المحذوفات"
+TASKS = "المهام"
+NOTES = "الملاحظات"
 
 
 def run(args, timeout=180):
@@ -142,6 +144,15 @@ def tap_text(text, timeout=15, last=True):
     return False
 
 
+def tap_id_or_text(id, text, timeout=15):
+    """Tap a control by resource-id, falling back to its label."""
+    n = wait_id(id, timeout)
+    if n is not None:
+        tap_node(n)
+        return True
+    return tap_text(text, 3)
+
+
 def dialog_button(text):
     """An AlertDialog button by its label (the buttons are real Buttons)."""
     for n in reversed(nodes()):
@@ -169,6 +180,11 @@ def launch():
     shell("am force-stop %s" % PKG)
     shell("am start -W -n %s/.MainActivity" % PKG)
     time.sleep(1.5)
+    # a fresh install opens the welcome pages first: skip them
+    skip = find(nodes(), id="welcomeSkip")
+    if skip is not None:
+        tap_node(skip)
+        time.sleep(1.5)
     return wait_id("fab", 20) is not None
 
 
@@ -180,7 +196,7 @@ def flow_delete_from_editor():
     """A task deleted from its own editor must land in the bin, and stay there
     after the editor saves on the way out."""
     check("launch", launch())
-    tap_id("tabTasks")
+    tap_id_or_text("tabTasks", TASKS)
     time.sleep(1)
     tap_id("fab")
     wait_id("editTitle")
@@ -212,7 +228,7 @@ def flow_delete_from_editor():
     # the bin must hold it
     tap_id("btnSettings")
     wait_id("rowBin")
-    tap_id("rowBin")
+    tap_id_or_text("rowBin", BIN_TITLE)
     check("bin screen", wait_id("recyclerBin") is not None)
     time.sleep(1.2)
     check("deleted task is in the bin", on_screen("SweepTask"))
@@ -227,7 +243,7 @@ def category_flow():
     """Deleting the category you are filtering by must fall back to all notes,
     not leave an empty screen filtered by an id that no longer exists."""
     check("launch (category)", launch())
-    tap_id("tabNotes")
+    tap_id_or_text("tabNotes", NOTES)
     time.sleep(1)
     tap_id("fab")
     wait_id("editTitle")

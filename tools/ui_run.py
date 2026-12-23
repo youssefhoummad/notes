@@ -192,6 +192,21 @@ def on_screen(text):
     return find(nodes(), text=text) is not None
 
 
+def open_bin():
+    """Settings -> the bin row, which sits below the fold on a phone."""
+    tap_id("btnSettings")
+    wait_id("btnBackSettings")
+    if wait_id("rowBin", 3) is None:
+        for _ in range(5):
+            shell("input swipe 364 1200 364 500 300")
+            time.sleep(1)
+            if wait_id("rowBin", 2) is not None:
+                break
+    if not tap_id_or_text("rowBin", BIN_TITLE):
+        return False
+    return wait_id("recyclerBin") is not None
+
+
 def flow_delete_from_editor():
     """A task deleted from its own editor must land in the bin, and stay there
     after the editor saves on the way out."""
@@ -226,10 +241,7 @@ def flow_delete_from_editor():
     shot("02-list-after-delete")
 
     # the bin must hold it
-    tap_id("btnSettings")
-    wait_id("rowBin")
-    tap_id_or_text("rowBin", BIN_TITLE)
-    check("bin screen", wait_id("recyclerBin") is not None)
+    check("bin screen", open_bin())
     time.sleep(1.2)
     check("deleted task is in the bin", on_screen("SweepTask"))
     shot("03-bin-holds-the-task")

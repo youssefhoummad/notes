@@ -65,7 +65,7 @@ jobs:
           script: |
             set +e
             echo "===== BEFORE ====="
-            python3 tools/ui_run.py before.apk before
+            python3 tools/ui_run.py before.apk before || echo 'before run reported the expected failures'
             echo "===== AFTER ====="
             python3 tools/ui_run.py after.apk after
             echo "done"
